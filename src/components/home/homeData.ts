@@ -132,6 +132,8 @@ export function buildShelves(carousels: Carousel[], parties: Party[]): HomeShelf
       if (lowerTitle.includes('purim') || carousel.title.includes('פורים')) href = '/purim';
       else if (lowerTitle.includes('rosh hashan') || /ראש[ -]השנה/.test(carousel.title)) href = '/rosh-hashana';
       else if (lowerTitle.includes('sukkot') || lowerTitle.includes('succot') || carousel.title.includes('סוכות')) href = '/sukkot';
+      else if (/s[iy]lvester|\bnye\b/.test(lowerTitle) || carousel.title.includes('סילבסטר')) href = '/sylvester';
+      else if (/(c?h)anuk+ah/.test(lowerTitle) || carousel.title.includes('חנוכה')) href = '/hanukkah';
 
       const shelfParties = (carousel.partyIds ?? [])
         .map((id) => lookup.get(String(id)))

@@ -213,6 +213,8 @@ const getPartiesRaw = async (filters?: SeoPageConfig["apiFilters"], includeHidde
         if (!tagMatch) matches = false;
       }
 
+      if (filters.monthDays && !filters.monthDays.includes(party.date.slice(5, 10))) matches = false;
+
       // Date Range (Today vs Weekend)
       if (filters.dateRange === 'today') {
         if (!isDateToday(party.date)) matches = false;

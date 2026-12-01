@@ -12,7 +12,7 @@
 // We only ever link to a page that actually renders inventory — linking to an
 // empty listing page is a net-negative quality signal.
 
-import { HOLIDAYS as HOLIDAYS_MODULE, getHolidayWindow } from './holidays';
+import { getUpcomingHolidayLinks } from "@/lib/holidays";
 
 export type CrossLink = { label: string; href: string };
 
@@ -152,22 +152,10 @@ const GUIDES_BY_CITY: Record<string, CrossLink[]> = {
   "haifa": [GUIDE_RAVES],
 };
 const GUIDES_DEFAULT: CrossLink[] = [GUIDE_TLV, GUIDE_RAVES, GUIDE_TECHNO_CLUBS];
-// Computed per-call (not a module-level const) so the year in each label always
-// reflects the holiday's next upcoming occurrence — see src/lib/holidays.ts.
-// rosh-hashana isn't in HOLIDAYS (src/lib/holidays.ts only covers the 6 pages
-// that use the date-window pattern), so it keeps its own static entry.
+// Computed per-call (not a module-level const) so order and years always follow
+// the next upcoming occurrence. rosh-hashana isn't in HOLIDAYS, so it goes last.
 function getHolidayLinks(): CrossLink[] {
-  const links: CrossLink[] = [{ label: "מסיבות ראש השנה", href: "/rosh-hashana" }];
-  for (const def of Object.values(HOLIDAYS_MODULE)) {
-    try {
-      const { year } = getHolidayWindow(def);
-      links.push({ label: `מסיבות ${def.hebrewName} ${year}`, href: `/${def.slug}` });
-    } catch {
-      // Skip a holiday whose window couldn't be resolved rather than breaking
-      // every cross-link block on the site over one bad entry.
-    }
-  }
-  return links;
+  return [...getUpcomingHolidayLinks(), { label: "מסיבות ראש השנה", href: "/rosh-hashana" }];
 }
 
 export type ExploreContext =

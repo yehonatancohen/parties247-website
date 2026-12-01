@@ -53,6 +53,12 @@ const nextConfig = {
         destination: '/genre/hip-hop-music',
         permanent: true,
       },
+      // Old yearly Sylvester URL; /sylvester is the one page that rolls every year.
+      {
+        source: encodeURI('/מתי/חגים/סילבסטר-2026'),
+        destination: '/sylvester',
+        permanent: true,
+      },
       // Old home-page chip pointed here; the genre page is /genre/trance-music.
       {
         source: '/genre/trance',

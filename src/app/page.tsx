@@ -2,19 +2,26 @@ import { Metadata } from 'next';
 import HomeLaunch, { HomeHoliday } from '@/components/home/HomeLaunch';
 import { BASE_URL, BRAND_LOGO_URL, SOCIAL_LINKS } from '@/data/constants';
 import { Party } from '@/data/types';
-import { HOLIDAYS, filterPartiesInHolidayWindow, getHolidayWindow, isHolidayApproaching } from '@/lib/holidays';
+import { filterPartiesInHolidayWindow, getHolidayYearLabel, getUpcomingHolidays, isHolidayApproaching } from '@/lib/holidays';
 import { isBuildPhase, withFetchBudget } from '@/lib/buildBudget';
 
 const HOLIDAY_BANNER_LEAD_DAYS = 30;
 
-// Computed server-side so hebcal never ships to the client bundle. Only the
-// first holiday within the lead window shows.
-function getApproachingHoliday() {
-  const candidates = Object.values(HOLIDAYS)
-    .filter((def) => isHolidayApproaching(def, HOLIDAY_BANNER_LEAD_DAYS))
-    .map((def) => ({ def, window: getHolidayWindow(def) }))
-    .sort((a, b) => (a.window.start < b.window.start ? -1 : 1));
-  return candidates[0] ?? null;
+// Computed server-side so hebcal never ships to the client bundle. Only
+// holidays within the lead window show: the nearest one, plus the one after it
+// once it has enough parties to sell early (Sylvester while Hanukkah is on).
+const MIN_PARTIES_FOR_SECOND_HOLIDAY = 3;
+function getApproachingHolidays(parties: Party[]): HomeHoliday[] {
+  return getUpcomingHolidays()
+    .filter(({ def }) => isHolidayApproaching(def, HOLIDAY_BANNER_LEAD_DAYS))
+    .map(({ def, window }) => ({
+      slug: def.slug,
+      hebrewName: def.hebrewName,
+      yearLabel: getHolidayYearLabel(def, window),
+      parties: filterPartiesInHolidayWindow(parties, def),
+    }))
+    .filter((h, i) => i === 0 || h.parties.length >= MIN_PARTIES_FOR_SECOND_HOLIDAY)
+    .slice(0, 2);
 }
 
 // Homepage FAQ — visible below and mirrored into FAQPage JSON-LD. Answers the
@@ -96,15 +103,7 @@ export const metadata: Metadata = {
 export default async function HomePage() {
   const data = await getData();
 
-  const approaching = getApproachingHoliday();
-  const holiday: HomeHoliday | null = approaching
-    ? {
-        slug: approaching.def.slug,
-        hebrewName: approaching.def.hebrewName,
-        year: approaching.window.year,
-        parties: filterPartiesInHolidayWindow(data.parties, approaching.def),
-      }
-    : null;
+  const holidays = getApproachingHolidays(data.parties);
 
   // JSON-LD for SEO
   const websiteJsonLd = {
@@ -155,7 +154,7 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
-      <HomeLaunch parties={data.parties} carousels={data.carousels} holiday={holiday} />
+      <HomeLaunch parties={data.parties} carousels={data.carousels} holidays={holidays} />
 
       {/* Server-rendered FAQ — indexable text matching the FAQPage JSON-LD above.
           <details> keeps every answer in the HTML while collapsed. */}

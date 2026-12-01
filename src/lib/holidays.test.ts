@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOLIDAYS, applyHolidayCuration, filterPartiesInHolidayWindow, getHolidayWindow, isHolidayApproaching } from './holidays';
+import { HOLIDAYS, applyHolidayCuration, filterPartiesInHolidayWindow, getHolidayWindow, getUpcomingHolidayLinks, isHolidayApproaching } from './holidays';
 import { Party } from '@/data/types';
 
 // These run under whatever TZ the test process starts with. package.json's
@@ -44,6 +44,18 @@ describe('getHolidayWindow', () => {
     const w = getHolidayWindow(HOLIDAYS.purim, now);
     // Purim 2027 falls 2027-03-23 (Erev Purim 2027-03-22); window has leadDays=2, trailDays=1.
     expect(w).toEqual({ start: '2027-03-20', end: '2027-03-24', year: 2027 });
+  });
+});
+
+describe('getUpcomingHolidayLinks', () => {
+  it('lists the nearest holidays first, with both years for Sylvester', () => {
+    expect(getUpcomingHolidayLinks(2, new Date('2026-12-01T10:00:00Z'))).toEqual([
+      { label: 'מסיבות חנוכה 2026', href: '/hanukkah' },
+      { label: 'מסיבות סילבסטר 2026/2027', href: '/sylvester' },
+    ]);
+  });
+  it('keeps the season year on New Year day itself', () => {
+    expect(getUpcomingHolidayLinks(1, new Date('2027-01-01T10:00:00Z'))[0].label).toBe('מסיבות סילבסטר 2026/2027');
   });
 });
 

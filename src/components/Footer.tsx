@@ -22,6 +22,16 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
     ],
   },
   {
+    title: 'מסיבות לפי חג',
+    links: [
+      { href: '/sylvester', label: 'מסיבות סילבסטר' },
+      { href: '/parties/sylvester-parties-tel-aviv', label: 'סילבסטר בתל אביב' },
+      { href: '/hanukkah', label: 'מסיבות חנוכה' },
+      { href: '/purim', label: 'מסיבות פורים' },
+      { href: '/yom-haatzmaut', label: 'מסיבות יום העצמאות' },
+    ],
+  },
+  {
     title: 'מידע ומשפטי',
     links: [
       { href: '/terms', label: 'תנאי שימוש' },
@@ -46,7 +56,7 @@ const Footer: React.FC = () => {
           Parties 24/7 מרכז מסיבות ואירועים מכל הארץ. הכרטיסים נמכרים באתר המכירה הרשמי של כל אירוע.
         </p>
 
-        <div className="grid grid-cols-2 gap-x-6 gap-y-8 pt-6 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 pt-6 md:grid-cols-5">
           {COLUMNS.map((col) => (
             <nav key={col.title} aria-label={col.title}>
               <h3 className="mb-2.5 font-semibold text-ink">{col.title}</h3>

@@ -29,6 +29,8 @@ export interface HolidayDef {
   leadDays: number;
   /** Extra days to include after the holiday's last day. */
   trailDays: number;
+  /** The night crosses into the next civil year, so people search for it under both years. */
+  spansNewYear?: boolean;
 }
 
 export const HOLIDAYS: Record<string, HolidayDef> = {
@@ -65,6 +67,7 @@ export const HOLIDAYS: Record<string, HolidayDef> = {
     fixedMonthDay: { month: 12, day: 31 },
     leadDays: 1,
     trailDays: 1,
+    spansNewYear: true,
   },
   purim: {
     slug: 'purim',
@@ -132,7 +135,8 @@ export function getHolidayWindow(def: HolidayDef, now: Date = new Date()): Holid
   if (def.source === 'fixed') {
     if (!def.fixedMonthDay) throw new Error(`${def.slug}: fixed holiday missing fixedMonthDay`);
     const [todayY] = todayYmd.split('-').map(Number);
-    for (const year of [todayY, todayY + 1]) {
+    // Last year's too: on 1 January the Sylvester window is still open.
+    for (const year of [todayY - 1, todayY, todayY + 1]) {
       const anchor = ymd(year, def.fixedMonthDay.month, def.fixedMonthDay.day);
       const start = shiftYmd(anchor, -def.leadDays);
       const end = shiftYmd(anchor, def.trailDays);
@@ -165,6 +169,34 @@ export function getHolidayWindow(def: HolidayDef, now: Date = new Date()): Holid
   }
 
   throw new Error(`${def.slug}: could not resolve a hebcal window for ${todayYmd}`);
+}
+
+/** Year text for titles and links: `2026`, or `2026/2027` for a night that crosses the new year. */
+export function getHolidayYearLabel(def: HolidayDef, window: HolidayWindow): string {
+  return def.spansNewYear ? `${window.year}/${window.year + 1}` : String(window.year);
+}
+
+/** Holidays from the soonest (or current) to the furthest, so a past one drops to the end by itself. */
+export function getUpcomingHolidays(now: Date = new Date()): { def: HolidayDef; window: HolidayWindow }[] {
+  return Object.values(HOLIDAYS)
+    .flatMap((def) => {
+      try {
+        return [{ def, window: getHolidayWindow(def, now) }];
+      } catch {
+        return []; // one unresolved window must not break every page that links to holidays
+      }
+    })
+    .sort((a, b) => (a.window.start < b.window.start ? -1 : 1));
+}
+
+/** Ready-made chips for the next holidays. Server only: hebcal must not reach the client bundle. */
+export function getUpcomingHolidayLinks(limit?: number, now: Date = new Date()): { label: string; href: string }[] {
+  return getUpcomingHolidays(now)
+    .slice(0, limit)
+    .map(({ def, window }) => ({
+      label: `מסיבות ${def.hebrewName} ${getHolidayYearLabel(def, window)}`,
+      href: `/${def.slug}`,
+    }));
 }
 
 /** True when `now` falls within `daysBefore` days of a holiday window's start. */

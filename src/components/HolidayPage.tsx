@@ -9,11 +9,19 @@ import ExploreMoreLinks from '@/components/ExploreMoreLinks';
 import { Party } from '@/data/types';
 import { BASE_URL } from '@/data/constants';
 import { buildEventJsonLd } from '@/lib/eventSchema';
-import { HolidayDef, HolidayWindow } from '@/lib/holidays';
+import { HolidayDef, HolidayWindow, getHolidayYearLabel } from '@/lib/holidays';
 
 export interface HolidayFaq {
   question: string;
   answer: string;
+}
+
+export interface HolidaySection {
+  heading: string;
+  text: string;
+  /** Listed as links under the text. A section without parties is not rendered. */
+  parties: Party[];
+  more?: { href: string; label: string };
 }
 
 interface HolidayPageProps {
@@ -25,6 +33,8 @@ interface HolidayPageProps {
   introHeading: string;
   introParagraphs: React.ReactNode[];
   faqs: HolidayFaq[];
+  /** Long-tail groups (city, free alcohol, age...) built from the same parties. */
+  sections?: HolidaySection[];
   /** Optional full-bleed hero background image (e.g. `/purim-hero.png`). */
   heroImage?: string;
 }
@@ -45,8 +55,10 @@ export default function HolidayPage({
   introHeading,
   introParagraphs,
   faqs,
+  sections = [],
   heroImage,
 }: HolidayPageProps) {
+  const yearLabel = getHolidayYearLabel(def, window);
   const pageUrl = `${BASE_URL}/${def.slug}`;
   const heroFlyers = parties.filter((p) => !p.soldOut && p.imageUrl).slice(0, 5);
 
@@ -116,7 +128,7 @@ export default function HolidayPage({
               </a>
               {parties.length > 0 && (
                 <a href="#parties" className="text-[15px] text-ink-3 transition-colors hover:text-ink-2">
-                  <span className="tabular-nums">{parties.length}</span> מסיבות ב{def.hebrewName} {window.year}
+                  <span className="tabular-nums">{parties.length}</span> מסיבות ב{def.hebrewName} {yearLabel}
                 </a>
               )}
             </div>
@@ -142,7 +154,7 @@ export default function HolidayPage({
             <PartyGrid parties={parties} showFilters={false} showSearch={false} title="" keepOrder />
           ) : (
             <div className="mx-4 mt-8 max-w-[680px] rounded-[28px] bg-tile px-6 py-14 text-center md:mx-auto">
-              <h3 className="text-[24px] font-bold">טרם פורסמו מסיבות {def.hebrewName} {window.year}</h3>
+              <h3 className="text-[24px] font-bold">טרם פורסמו מסיבות {def.hebrewName} {yearLabel}</h3>
               <p className="mt-2 text-[17px] text-ink-2">נעדכן כשייפתחו כרטיסים.</p>
               <div className="mx-auto mt-6 max-w-md text-right">
                 <WhatsappNudge source="c" message="רוצים להיות הראשונים לדעת כשייפתחו כרטיסים? הצטרפו לקבוצת הוואטסאפ שלנו." />
@@ -163,6 +175,32 @@ export default function HolidayPage({
             ))}
           </div>
         </section>
+
+        {sections
+          .filter((section) => section.parties.length > 0)
+          .map((section) => (
+            <section key={section.heading} className="mx-auto mt-14 max-w-[760px] px-4 sm:mt-16 sm:px-6">
+              <h2 className="text-[24px] font-bold leading-tight sm:text-[32px]">{section.heading}</h2>
+              <p className="mt-4 text-[17px] leading-[1.75] text-ink-2">{section.text}</p>
+              <ul className="mt-4 border-t border-hairline">
+                {section.parties.map((party) => (
+                  <li key={party.id} className="border-b border-hairline">
+                    <Link href={`/event/${party.slug}`} className="group block py-3">
+                      <span className="block text-[17px] font-medium text-ink transition-colors group-hover:text-link">{party.name}</span>
+                      {party.location.name && party.location.name !== 'ישראל' && (
+                        <span className="mt-0.5 block text-[14px] text-ink-3">{party.location.name}</span>
+                      )}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {section.more && (
+                <Link href={section.more.href} className="mt-4 inline-block text-[17px] text-link underline-offset-4 hover:underline">
+                  {section.more.label}
+                </Link>
+              )}
+            </section>
+          ))}
 
         <div className="px-4 sm:px-6">
           <FaqBlock items={faqs} headline={`שאלות נפוצות – מסיבות ${def.hebrewName}`} />

@@ -5,6 +5,7 @@ import PartyGrid from "@/components/PartyGrid";
 import { findHotNowCarousel } from "@/lib/carousels";
 import { getCarousels, getParties } from "@/services/api";
 import { SPECIFIC_PARTIES_PAGES } from "@/lib/seoparties";
+import { getUpcomingHolidayLinks } from "@/lib/holidays";
 
 // Revalidate every 5 minutes
 export const revalidate = 300;
@@ -56,6 +57,12 @@ export default async function SpecificPartyPage({
 
   const hotPartyIds = new Set(hotNowCarousel?.partyIds || []);
 
+  // The next holidays are added here rather than hardcoded per page, so a past
+  // holiday never keeps taking link space (seoparties.ts can't: it reaches the client).
+  const related = [...(config.related ?? []), ...getUpcomingHolidayLinks(2)].filter(
+    (link, i, all) => all.findIndex((l) => l.href === link.href) === i
+  );
+
   const bodyParagraphs = config.body
     ? config.body.split("\n\n").filter(Boolean)
     : [
@@ -98,10 +105,10 @@ export default async function SpecificPartyPage({
         syncNavigation
       />
 
-      {config.related && config.related.length > 0 && (
+      {related.length > 0 && (
         <section className="container mx-auto px-4">
           <div className="max-w-4xl mx-auto flex flex-wrap gap-2 justify-center" dir="rtl">
-            {config.related.map((link) => (
+            {related.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}

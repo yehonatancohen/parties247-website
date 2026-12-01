@@ -4,6 +4,7 @@ import Image from 'next/image';
 import PartyGrid from '@/components/PartyGrid';
 import * as api from '@/services/api';
 import { findHotNowCarousel } from '@/lib/carousels';
+import { getUpcomingHolidayLinks } from '@/lib/holidays';
 import HolidayLinks from '@/components/HolidayLinks';
 
 // Parties happening between now and the end of the coming Saturday (Israel weekend).
@@ -119,8 +120,7 @@ export default async function AllPartiesPage({
           </p>
           <div className="mt-5 flex flex-wrap gap-2 justify-center" dir="rtl">
             {[
-              { label: 'ראש השנה 2026', href: '/rosh-hashana' },
-              { label: 'סוכות 2026', href: '/sukkot' },
+              ...getUpcomingHolidayLinks(2),
               { label: 'מסיבות בתל אביב', href: '/cities/tel-aviv' },
               { label: 'מסיבות באילת', href: '/cities/eilat' },
               { label: 'מסיבות 18 פלוס', href: '/parties/18-plus-parties-tel-aviv' },

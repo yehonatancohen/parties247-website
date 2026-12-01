@@ -15,14 +15,15 @@ import { buildShelves, byRank, isUnavailable, sortForDisplay, sortRankedWithinNi
 export interface HomeHoliday {
   slug: string;
   hebrewName: string;
-  year: number;
+  yearLabel: string;
   parties: Party[];
 }
 
 interface HomeLaunchProps {
   parties: Party[];
   carousels: Carousel[];
-  holiday: HomeHoliday | null;
+  /** Nearest first. */
+  holidays: HomeHoliday[];
 }
 
 const CONTAINER = 'mx-auto w-full max-w-[1200px] px-4 sm:px-6';
@@ -45,7 +46,7 @@ const NIGHT_RANGES: { key: NightRange; label: string; linkLabel: string; href: s
 
 const MAX_NIGHT_CARDS = 8;
 
-export default function HomeLaunch({ parties, carousels, holiday }: HomeLaunchProps) {
+export default function HomeLaunch({ parties, carousels, holidays }: HomeLaunchProps) {
   const upcoming = sortForDisplay(parties);
   const available = upcoming.filter((p) => !p.soldOut && p.imageUrl);
   const allShelves = buildShelves(carousels, parties);
@@ -117,7 +118,8 @@ export default function HomeLaunch({ parties, carousels, holiday }: HomeLaunchPr
   ].filter((t) => t.parties.length >= 3);
 
   // Each tile shows flyers no earlier tile already used, so the fans don't repeat.
-  const usedOnTiles = new Set(holiday ? sortForDisplay(holiday.parties).filter((p) => !p.soldOut && p.imageUrl).slice(0, 5).map((p) => p.id) : []);
+  const holidayFlyers = holidays.map((h) => sortForDisplay(h.parties).filter((p) => !p.soldOut && p.imageUrl));
+  const usedOnTiles = new Set(holidayFlyers.flatMap((flyers) => flyers.slice(0, 5).map((p) => p.id)));
   const tileFans = tiles.map((tile) => {
     const fresh = tile.parties.filter((p) => !usedOnTiles.has(p.id));
     const fan = (fresh.length >= 2 ? fresh : tile.parties).slice(0, 3);
@@ -129,16 +131,19 @@ export default function HomeLaunch({ parties, carousels, holiday }: HomeLaunchPr
   const tileTitles = new Set(tiles.map((t) => t.title));
   const shelves = allShelves.filter((s) => s.parties.length >= 3 && !tileTitles.has(s.title));
 
-  const holidayFlyers = holiday ? sortForDisplay(holiday.parties).filter((p) => !p.soldOut && p.imageUrl) : [];
-
   return (
     <div className="font-apple bg-stage text-ink">
       {/* ─── Announcement ribbon (replaces the old holiday banner) ─── */}
-      {holiday && (
+      {holidays.length > 0 && (
         <div className="border-b border-hairline bg-tile">
           <p className={`${CONTAINER} py-3 text-center text-[14px] leading-snug text-ink-2`}>
-            מסיבות {holiday.hebrewName} {holiday.year} כבר כאן.{' '}
-            <ChevronLink href={`/${holiday.slug}`}>ללוח המסיבות</ChevronLink>
+            כבר כאן:{' '}
+            {holidays.map((holiday, i) => (
+              <span key={holiday.slug}>
+                {i > 0 && ' · '}
+                <ChevronLink href={`/${holiday.slug}`}>מסיבות {holiday.hebrewName} {holiday.yearLabel}</ChevronLink>
+              </span>
+            ))}
           </p>
         </div>
       )}
@@ -191,31 +196,36 @@ export default function HomeLaunch({ parties, carousels, holiday }: HomeLaunchPr
       )}
 
       {/* ─── Tiles ─── */}
-      {(holiday || tiles.length > 0) && (
+      {(holidays.length > 0 || tiles.length > 0) && (
         <section className={`${CONTAINER} grid grid-cols-2 gap-3 pb-20 sm:gap-4 sm:pb-28`} aria-label="קיצורי דרך">
-          {holiday && (
-            <Link
-              href={`/${holiday.slug}`}
-              className="group relative flex flex-col items-center overflow-hidden rounded-[28px] bg-tile px-6 pb-10 pt-12 text-center transition-colors duration-300 hover:bg-tile-hover sm:pb-14 sm:pt-16 col-span-2"
-            >
-              <h2 className="text-[34px] font-bold leading-tight sm:text-[56px]">
-                מסיבות {holiday.hebrewName} {holiday.year}
-              </h2>
-              <p className="mt-2 text-[17px] text-ink-2 sm:text-[21px]">
-                {holidayFlyers.length > 0
-                  ? `${holiday.parties.length} מסיבות ואירועים לחג, במקום אחד.`
-                  : 'לוח המסיבות לחג מתעדכן כל יום.'}
-              </p>
-              <span className="mt-6 rounded-full bg-action px-6 py-3 text-[17px] font-medium text-on-action transition-colors duration-200 group-hover:bg-action-hover">
-                ללוח מסיבות {holiday.hebrewName}
-              </span>
-              {holidayFlyers.length >= 3 && (
-                <div className="mt-12 transition-transform duration-700 ease-apple group-hover:-translate-y-2 sm:mt-14">
-                  <FlyerFan parties={holidayFlyers} size="lg" />
-                </div>
-              )}
-            </Link>
-          )}
+          {holidays.map((holiday, i) => {
+            const flyers = holidayFlyers[i];
+            const lead = i === 0;
+            return (
+              <Link
+                key={holiday.slug}
+                href={`/${holiday.slug}`}
+                className={`group relative col-span-2 flex flex-col items-center overflow-hidden rounded-[28px] bg-tile px-6 text-center transition-colors duration-300 hover:bg-tile-hover ${lead ? 'pb-10 pt-12 sm:pb-14 sm:pt-16' : 'pb-8 pt-9 sm:pb-11 sm:pt-12'}`}
+              >
+                <h2 className={`font-bold leading-tight ${lead ? 'text-[34px] sm:text-[56px]' : 'text-[28px] sm:text-[44px]'}`}>
+                  מסיבות {holiday.hebrewName} {holiday.yearLabel}
+                </h2>
+                <p className="mt-2 text-[17px] text-ink-2 sm:text-[21px]">
+                  {flyers.length > 0
+                    ? `${holiday.parties.length} מסיבות ואירועים, במקום אחד.`
+                    : 'לוח המסיבות לחג מתעדכן כל יום.'}
+                </p>
+                <span className="mt-6 rounded-full bg-action px-6 py-3 text-[17px] font-medium text-on-action transition-colors duration-200 group-hover:bg-action-hover">
+                  ללוח מסיבות {holiday.hebrewName}
+                </span>
+                {flyers.length >= 3 && (
+                  <div className={`transition-transform duration-700 ease-apple group-hover:-translate-y-2 ${lead ? 'mt-12 sm:mt-14' : 'mt-8 sm:mt-10'}`}>
+                    <FlyerFan parties={flyers} size={lead ? 'lg' : 'md'} />
+                  </div>
+                )}
+              </Link>
+            );
+          })}
 
           {tiles.map((tile, tileIndex) => (
             <Link
