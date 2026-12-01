@@ -68,7 +68,7 @@ const evergreenPaths = [
 export async function loadEventSitemaps(): Promise<EventSitemaps> {
   try {
     const response = await withFetchBudget(
-      fetch(`${API_URL}/parties`, { next: { revalidate: 3600 } }),
+      fetch(`${API_URL}/parties?compact=1`, { next: { revalidate: 3600 } }),
       'sitemap GET /parties'
     );
     if (!response.ok) {

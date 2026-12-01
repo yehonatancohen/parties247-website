@@ -40,7 +40,9 @@ const nextConfig = {
       }
     ],
     qualities: [25, 40, 50, 75],
-    deviceSizes: [640, 750, 828, 1080, 1200, 1920]
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 2592000,
   },
 
   // 2. Redirect legacy duplicate club pages to the canonical /club/[slug] pages

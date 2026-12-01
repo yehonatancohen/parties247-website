@@ -16,6 +16,7 @@ let fallbackAdminUser = false;
 let analyticsReady = false;
 let fallbackSessionId: string | null = null;
 let fallbackVisitorRecorded = false;
+let visitorRecordInFlight = false;
 
 const generateId = (): string => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -256,7 +257,8 @@ export const initializeAnalytics = (): boolean => {
   // Always refresh the session identifier to keep it alive for long-lived tabs.
   ensureSessionId();
 
-  if (!hasVisitorBeenRecorded()) {
+  if (!hasVisitorBeenRecorded() && !visitorRecordInFlight) {
+    visitorRecordInFlight = true;
     const sessionId = ensureSessionId();
     const context = buildVisitorContext();
 
@@ -266,6 +268,9 @@ export const initializeAnalytics = (): boolean => {
       })
       .catch((error) => {
         console.debug('Failed to record visitor event', error);
+      })
+      .finally(() => {
+        visitorRecordInFlight = false;
       });
   }
 

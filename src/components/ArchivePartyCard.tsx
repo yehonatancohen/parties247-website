@@ -14,7 +14,7 @@ const ArchivePartyCard: React.FC<ArchivePartyCardProps> = ({ party }) => {
   const venue = venueOf(party);
 
   return (
-    <Link href={`/archive/${party.slug}`} className="group flex flex-col">
+    <Link href={`/archive/${party.slug}`} prefetch={false} className="group flex flex-col">
       <div className="relative aspect-square overflow-hidden rounded-[18px] bg-tile">
         <Image
           src={party.imageUrl}

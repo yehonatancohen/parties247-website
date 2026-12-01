@@ -12,9 +12,7 @@ import Footer from '../components/Footer';
 
 import CookieBanner from '../components/CookieBanner';
 import ScrollToTop from '../components/ScrollToTop';
-import PrefetchLinks from '../components/PrefetchLinks';
 import PageCrossLinks from '../components/PageCrossLinks';
-import AnalyticsTracker from '../components/AnalyticsTracker';
 
 // Site-wide face. Variable font: one file, all weights.
 const heebo = Heebo({
@@ -82,6 +80,12 @@ const organizationJsonLd = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="he" dir="rtl" className={heebo.variable}>
+      <head>
+        <link rel="preconnect" href="https://d15q6k8l9pfut7.cloudfront.net" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://images.go-out.co" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://www.go-out.co" />
+        <link rel="dns-prefetch" href="https://www.go-out.co" />
+      </head>
       {/* Google Tag Manager */}
       <Script id="gtm-head" strategy="afterInteractive">
         {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -106,8 +110,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         />
         <Providers>
           {/* Global Decorations/Logic */}
-          <PrefetchLinks />
-          <AnalyticsTracker />
           <ScrollToTop />
 
           {/* Main Layout Structure */}

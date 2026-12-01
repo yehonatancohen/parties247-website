@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import { cleanPartyDescription, PURCHASE_ANCHOR_ID } from "@/lib/partyDescription";
@@ -75,38 +76,22 @@ const getReferralUrl = (originalUrl: string, partyReferral?: string, defaultRefe
   }
 };
 
-async function fetchPartyData(slug: string) {
+const fetchPartyData = cache(async function fetchPartyData(slug: string) {
   try {
-    // The per-slug endpoint can be very slow cold (~20s measured 2026-09-16), and
-    // every tap on a party card waited on it with no feedback. It is only slightly
-    // richer than the upcoming list (geo when the scraper has it), so give it a short
-    // head start and fall back to the list entry, which almost every page keeps warm
-    // in the Data Cache. The slow fetch still completes in the background and fills
-    // the cache for the next render. Hidden/just-past events aren't in the list, so
-    // for those we wait for the slug endpoint as before.
-    const listPromise = getParties().catch((): Party[] => []);
-    const slugPromise = getPartyBySlug(slug).catch(() => null);
-    const allParties: Party[] = await listPromise;
+    // Most live events are already in the shared upcoming list (`revalidate: 300`,
+    // kept warm across the home and listing pages). Check it first so a normal
+    // event render needs zero per-slug round-trips; only hit `getPartyBySlug`
+    // (`GET /api/parties?slug=...`, ~1.5 KB) for hidden or just-past events.
+    const allParties: Party[] = await getParties().catch((): Party[] => []);
     const partyFromList = allParties.find((p: Party) => p.slug === slug);
-    const SLUG_HEAD_START_MS = 1200;
-    const partyFromApi = partyFromList
-      ? (await Promise.race([
-          slugPromise,
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), SLUG_HEAD_START_MS)),
-        ])) ?? partyFromList
-      : await slugPromise;
+    const finalParty = partyFromList ?? (await getPartyBySlug(slug).catch(() => null));
 
-    if (!partyFromApi) return null;
+    if (!finalParty) return null;
 
-    const finalParty: Party = {
-      ...partyFromApi,
-      imageUrl: partyFromApi.imageUrl || partyFromList?.imageUrl || '',
-      id: partyFromApi.id || partyFromList?.id || '',
-    };
-
+    const nowMs = Date.now();
     const relatedParties = allParties.filter((p: Party) => {
       if (p.id === finalParty.id) return false;
-      if (new Date(p.date) < new Date()) return false;
+      if (new Date(toIsraelISO(p.date)).getTime() < nowMs) return false;
       const inSameCity = p.location.name === finalParty.location.name;
       const hasSharedTag = p.tags.some(tag => finalParty.tags.includes(tag));
       return inSameCity || hasSharedTag;
@@ -117,7 +102,7 @@ async function fetchPartyData(slug: string) {
     console.error("Failed to load party", error);
     return null;
   }
-}
+});
 
 // Clarity session recordings (2026-08-02, 5 dead clicks in one session) show users
 // repeatedly tapping the date/time chip expecting it to do something — it was a plain

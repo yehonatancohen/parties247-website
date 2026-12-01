@@ -22,6 +22,7 @@ export default function LaunchPartyCard({ party, sizes, eager = false }: LaunchP
   return (
     <Link
       href={`/event/${party.slug}`}
+      prefetch={false}
       className="group flex h-full flex-col rounded-[22px] outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-link"
     >
       <div className="relative aspect-square overflow-hidden rounded-[18px] bg-tile">

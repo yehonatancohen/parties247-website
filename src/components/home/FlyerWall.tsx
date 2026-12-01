@@ -15,6 +15,7 @@ function FlyerSet({ parties, duplicate, sizes }: { parties: Party[]; duplicate: 
         <li key={`${party.id}-${i}`} className="shrink-0">
           <Link
             href={`/event/${party.slug}`}
+            prefetch={false}
             tabIndex={duplicate ? -1 : undefined}
             className="group relative block h-[136px] w-[136px] overflow-hidden rounded-[16px] bg-tile transition-transform duration-500 ease-apple hover:-translate-y-1.5 hover:scale-[1.03] sm:h-[208px] sm:w-[208px] sm:rounded-[20px]"
           >

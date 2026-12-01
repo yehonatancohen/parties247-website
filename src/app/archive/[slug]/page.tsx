@@ -1,10 +1,11 @@
+import { cache } from "react";
 import { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import { cleanPartyDescription } from "@/lib/partyDescription";
 import Image from "next/image";
 import RelatedPartyCard from "@/components/RelatedPartyCard";
 import { notFound } from "next/navigation";
-import { getPartyBySlug, getAllPartiesIncludingPast } from "@/services/api";
+import { getPartyBySlug, getParties } from "@/services/api";
 import { Party } from "@/data/types";
 import { BRAND_LOGO_URL, BASE_URL } from "@/data/constants";
 import { CalendarIcon, LocationIcon } from "@/components/Icons";
@@ -37,20 +38,21 @@ const MUSIC_GENRE_SLUG_MAP: Record<string, string> = {
   'האוס': 'house-music', 'מיינסטרים': 'mainstream-music',
 };
 
-async function fetchArchivedPartyData(slug: string) {
+const fetchArchivedPartyData = cache(async function fetchArchivedPartyData(slug: string) {
   try {
-    const [party, allParties] = await Promise.all([
+    const [party, upcomingParties] = await Promise.all([
       getPartyBySlug(slug).catch(() => null),
-      getAllPartiesIncludingPast().catch(() => []),
+      getParties().catch(() => []),
     ]);
 
     if (!party) return null;
 
     // Upcoming events at the same venue or with a shared tag/genre — the
     // whole point of an archive page is to route residual interest forward.
-    const upcomingRelated = allParties.filter((p: Party) => {
+    const nowMs = Date.now();
+    const upcomingRelated = upcomingParties.filter((p: Party) => {
       if (p.id === party.id) return false;
-      if (new Date(p.date).getTime() < Date.now()) return false;
+      if (new Date(toIsraelISO(p.date)).getTime() < nowMs) return false;
       const inSameCity = p.location.name === party.location.name;
       const hasSharedTag = p.tags.some(tag => party.tags.includes(tag));
       return inSameCity || hasSharedTag;
@@ -61,7 +63,7 @@ async function fetchArchivedPartyData(slug: string) {
     console.error("Failed to load archived party", error);
     return null;
   }
-}
+});
 
 export async function generateMetadata(
   { params }: { params: Promise<{ slug: string }> },

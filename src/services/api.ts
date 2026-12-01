@@ -232,7 +232,7 @@ const getPartiesRaw = async (filters?: SeoPageConfig["apiFilters"], includeHidde
 // below can still find an event once its date has passed.
 const getAllPartiesIncludingPastRaw = async (): Promise<Party[]> => {
   const response = await withFetchBudget(
-    fetch(`${API_URL}/parties`, { next: { revalidate: 60 } }),
+    fetch(`${API_URL}/parties?compact=1`, { next: { revalidate: 300 } }),
     'GET /parties (incl. past)'
   );
 
@@ -245,42 +245,32 @@ const getAllPartiesIncludingPastRaw = async (): Promise<Party[]> => {
 // ... (Rest of the file: getPartyBySlug, addParty, etc. remains exactly as you provided) ...
 // Copy the rest of your provided api.ts functions here below getParties
 export const getPartyBySlug = async (slug: string): Promise<Party> => {
-  // Try fetching from the specific event endpoint first.
-  // `revalidate: 60` (not `no-store`) on purpose: the backend has a ~5s latency
-  // floor on every endpoint, so an uncached fetch here opted /event/[slug] and
-  // /archive/[slug] out of ISR entirely and put that 5s in front of every visit
-  // (measured 5.6-6.5s TTFB vs 0.3s on the ISR-cached listing pages). Both pages
-  // already declare their own `revalidate`, so this just makes the fetch honor it.
-  // Price freshness is unaffected — the backend's scheduled_price_scan only
-  // refreshes ticketPrice every 30 min, far coarser than 60s.
-  const response = await fetch(`${API_URL}/events/${slug}`, { next: { revalidate: 60 } });
-
-  if (response.ok) {
-    const data = await response.json();
-    if (data.event) {
-      // If we HAVE the pixelId (or it's explicitly null), return it
-      // Only fallback if it's completely missing/undefined
-      if (data.event.pixelId !== undefined) {
-        return mapPartyToFrontend(data.event);
-      }
+  // Primary path: single-party lookup (`GET /api/parties?slug=...`). Backed by
+  // `_fetch_parties_cached` on the backend and returns the complete ~1.5 KB Party
+  // document (including pixelId, ticketPrice, priceInfo, soldOut, tags, rankScore)
+  // for upcoming, past AND hidden parties — instead of transferring all 1,200+
+  // historical parties (~1.4 MB) on every cold /event or /archive view.
+  const direct = await fetch(`${API_URL}/parties?slug=${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
+  if (direct.ok) {
+    const rows = await direct.json();
+    if (Array.isArray(rows) && rows[0]) {
+      return mapPartyToFrontend(rows[0]);
     }
   }
 
-  // Fallback: Fetch all parties (including hidden and past ones) and find by
-  // slug. This is heavier but ensures we get the full Party object with all
-  // fields, and it's what actually finds past events for the archive.
+  // Fallback for legacy/transliterated slugs resolved via normalize_event:
+  const response = await fetch(`${API_URL}/events/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
+  if (response.ok) {
+    const data = await response.json();
+    if (data.event && data.event.pixelId !== undefined) {
+      return mapPartyToFrontend(data.event);
+    }
+  }
+
   const allParties = await getAllPartiesIncludingPast();
   const party = allParties.find(p => p.slug === slug);
-
   if (party) return party;
 
-  // Not in the list: it may be a hidden party, which is off every list but
-  // still opens by direct link.
-  const direct = await fetch(`${API_URL}/parties?slug=${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
-  if (direct.ok) {
-    const [raw] = await direct.json();
-    if (raw) return mapPartyToFrontend(raw);
-  }
   throw new Error(`Party not found with slug: ${slug}`);
 };
 

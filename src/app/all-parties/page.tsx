@@ -159,6 +159,7 @@ export default async function AllPartiesPage({
                     <Link
                       key={party.id}
                       href={`/event/${party.slug}`}
+                      prefetch={false}
                       className="group w-24 sm:w-28 flex-shrink-0 text-center"
                     >
                       <div className="relative aspect-square w-full overflow-hidden rounded-[14px] bg-tile">
