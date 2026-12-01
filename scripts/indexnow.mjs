@@ -17,6 +17,8 @@
  *   add --dry-run to print the payload without sending it
  */
 
+import { pathToFileURL } from 'node:url';
+
 const SITE = 'https://www.parties247.co.il';
 const KEY = '3fa5ac6c61880a6376d29e01f6e06bff';
 const SITEMAP = `${SITE}/sitemap.xml`;
@@ -106,7 +108,8 @@ async function main() {
   if (res.status >= 300) process.exit(1);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// pathToFileURL: a plain `file://` prefix never matches a Windows path, so the script silently did nothing.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((err) => {
     console.error(err.message || err);
     process.exit(1);
