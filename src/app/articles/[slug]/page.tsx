@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { articles } from "@/data/articles";
 import { BASE_URL } from "@/data/constants";
 import RelatedPartyCard from "@/components/RelatedPartyCard";
+import ExploreMoreLinks from "@/components/ExploreMoreLinks";
 import { getParties } from "@/services/api";
 import { ARTICLE_PARTY_TOPICS, pickArticleParties } from "@/lib/articleParties";
 import type { Party } from "@/data/types";
@@ -138,12 +139,33 @@ export default async function ArticlePage({
     'url': `${BASE_URL}/articles/${encodeURIComponent(article.slug)}`,
   };
 
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'בית', item: { '@type': 'Thing', '@id': BASE_URL, name: 'בית' } },
+      { '@type': 'ListItem', position: 2, name: 'המגזין', item: { '@type': 'Thing', '@id': `${BASE_URL}/articles`, name: 'המגזין' } },
+      { '@type': 'ListItem', position: 3, name: article.title },
+    ],
+  };
+
   return (
     <main className="font-apple mx-auto max-w-[860px] px-4 py-12 sm:px-6 sm:py-20 space-y-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <nav aria-label="פירורי לחם" className="flex flex-wrap items-center justify-center gap-2 text-[13px] text-ink-3" dir="rtl">
+        <Link href="/" className="transition-colors hover:text-ink-2">בית</Link>
+        <span aria-hidden>/</span>
+        <Link href="/articles" className="transition-colors hover:text-ink-2">המגזין</Link>
+        <span aria-hidden>/</span>
+        <span className="text-ink-2">{article.title}</span>
+      </nav>
       <header className="space-y-4 text-center">
         <h1 className="text-[34px] font-bold leading-tight text-ink sm:text-[48px]">{article.title}</h1>
         <p className="text-ink-2 text-base md:text-lg">{article.summary}</p>
@@ -188,11 +210,13 @@ export default async function ArticlePage({
       <div className="text-center">
         <Link
           href="/articles"
-          className="inline-flex items-center gap-2 rounded-full bg-jungle-accent px-4 py-2 text-sm font-semibold text-black transition hover:opacity-90"
+          className="inline-flex items-center gap-2 rounded-full bg-action px-5 py-2.5 text-sm font-semibold text-on-action transition-colors hover:bg-action-hover"
         >
           חזרה לכל הכתבות
         </Link>
       </div>
+
+      <ExploreMoreLinks context={{ kind: "city", slug: "tel-aviv" }} />
     </main>
   );
 }

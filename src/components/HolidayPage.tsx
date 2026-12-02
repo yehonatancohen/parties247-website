@@ -2,6 +2,7 @@ import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import PartyGrid from '@/components/PartyGrid';
+import PartyComparisonTable from '@/components/PartyComparisonTable';
 import FaqBlock from '@/components/FaqBlock';
 import FlyerFan from '@/components/home/FlyerFan';
 import WhatsappNudge from '@/components/WhatsappNudge';
@@ -24,6 +25,12 @@ export interface HolidaySection {
   more?: { href: string; label: string };
 }
 
+export interface HolidayComparisonConfig {
+  heading: string;
+  subtitle?: string;
+  footerLinks?: { href: string; label: string }[];
+}
+
 interface HolidayPageProps {
   def: HolidayDef;
   window: HolidayWindow;
@@ -35,6 +42,8 @@ interface HolidayPageProps {
   faqs: HolidayFaq[];
   /** Long-tail groups (city, free alcohol, age...) built from the same parties. */
   sections?: HolidaySection[];
+  /** Optional server-rendered HTML comparison table of the holiday's live parties. */
+  comparison?: HolidayComparisonConfig;
   /** Optional full-bleed hero background image (e.g. `/purim-hero.png`). */
   heroImage?: string;
 }
@@ -56,6 +65,7 @@ export default function HolidayPage({
   introParagraphs,
   faqs,
   sections = [],
+  comparison,
   heroImage,
 }: HolidayPageProps) {
   const yearLabel = getHolidayYearLabel(def, window);
@@ -113,21 +123,33 @@ export default function HolidayPage({
 
       <main className="font-apple relative min-h-screen overflow-x-hidden bg-stage pb-20 text-ink">
         {/* HERO */}
-        <section className="relative overflow-hidden pb-12 pt-12 text-center sm:pb-16 sm:pt-20">
+        <section className="relative overflow-hidden pb-12 pt-10 text-center sm:pb-16 sm:pt-16">
           <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[460px] bg-[radial-gradient(ellipse_55%_60%_at_50%_0%,rgba(118,200,147,0.17),transparent_72%)]" />
           <div className="relative mx-auto max-w-[900px] px-4 sm:px-6">
+            <nav aria-label="פירורי לחם" className="mb-6 flex items-center justify-center gap-2 text-[13px] text-ink-3" dir="rtl">
+              <Link href="/" className="transition-colors hover:text-ink-2">בית</Link>
+              <span aria-hidden>/</span>
+              <Link href="/all-parties" className="transition-colors hover:text-ink-2">כל המסיבות</Link>
+              <span aria-hidden>/</span>
+              <span className="text-ink-2">{heroTitle}</span>
+            </nav>
             <h1 className="text-balance text-[clamp(36px,11vw,48px)] font-bold leading-[1.05] sm:text-[72px]">
               {heroTitle}
             </h1>
             <p className="mx-auto mt-5 max-w-[640px] text-balance text-[18px] leading-[1.5] text-ink-2 sm:text-[22px]">
               {heroSubtitle}
             </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-4">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-4">
               <a href="#parties" className="rounded-full bg-action px-6 py-3 text-[17px] font-medium text-on-action transition-colors hover:bg-action-hover">
                 ללוח המסיבות
               </a>
+              {comparison && parties.length > 0 && (
+                <a href="#comparison" className="rounded-full border border-hairline bg-tile/60 px-5 py-3 text-[16px] font-medium text-ink transition-colors hover:bg-tile">
+                  השוואת מחירים
+                </a>
+              )}
               {parties.length > 0 && (
-                <a href="#parties" className="text-[15px] text-ink-3 transition-colors hover:text-ink-2">
+                <a href="#parties" className="px-2 text-[15px] text-ink-3 transition-colors hover:text-ink-2">
                   <span className="tabular-nums">{parties.length}</span> מסיבות ב{def.hebrewName} {yearLabel}
                 </a>
               )}
@@ -165,6 +187,34 @@ export default function HolidayPage({
             </div>
           )}
         </section>
+
+        {/* COMPARISON TABLE */}
+        {comparison && parties.length > 0 && (
+          <section id="comparison" className="mx-auto mt-16 max-w-[1040px] scroll-mt-16 px-4 sm:mt-24 sm:px-6">
+            <div className="mb-6 text-center">
+              <h2 className="text-[26px] font-bold leading-tight sm:text-[36px]">{comparison.heading}</h2>
+              {comparison.subtitle && (
+                <p className="mx-auto mt-2.5 max-w-[680px] text-[16px] leading-relaxed text-ink-2">
+                  {comparison.subtitle}
+                </p>
+              )}
+            </div>
+            <PartyComparisonTable parties={parties} caption={comparison.heading} />
+            {comparison.footerLinks && comparison.footerLinks.length > 0 && (
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[15px]">
+                {comparison.footerLinks.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="font-medium text-link underline-offset-4 hover:underline"
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
 
         {/* INTRO (indexable copy) */}
         <section className="mx-auto mt-20 max-w-[760px] px-4 sm:mt-28 sm:px-6">

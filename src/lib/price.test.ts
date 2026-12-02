@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { priceLabel, priceView, schemaPrice } from './price';
+import { priceLabel, priceView, schemaPrice, tablePriceView } from './price';
 
 const info = (over: Partial<NonNullable<Parameters<typeof priceView>[0]['priceInfo']>> = {}) => ({
   from: null, hasFree: false, freeLabel: null, onlyFree: false, salesState: 'on_sale' as const, verified: true, ...over,
@@ -41,5 +41,31 @@ describe('priceView', () => {
 
   it('works for a party the backend has not annotated yet', () => {
     expect(priceView({ ticketPrice: 56.75 })).toEqual({ amount: 56.75, free: false, freeLabel: null, closed: false });
+  });
+});
+
+describe('tablePriceView', () => {
+  it('hides placeholder prices when salesState is coming_soon', () => {
+    expect(tablePriceView({ ticketPrice: 12, priceInfo: info({ from: 12, salesState: 'coming_soon' }) })).toEqual({
+      primary: 'פתיחת מכירה בקרוב',
+      secondary: null,
+      buyable: false,
+    });
+  });
+
+  it('formats active paid rounds and free-tier badges', () => {
+    expect(tablePriceView({ ticketPrice: 78.12, priceInfo: info({ from: 78.12, hasFree: true, freeLabel: 'כניסה חופשית עד 23:00' }) })).toEqual({
+      primary: 'החל מ-78.12 ₪',
+      secondary: 'כניסה חופשית עד 23:00',
+      buyable: true,
+    });
+  });
+
+  it('marks sold-out parties clearly', () => {
+    expect(tablePriceView({ ticketPrice: 110, soldOut: true })).toEqual({
+      primary: 'אזל המלאי',
+      secondary: null,
+      buyable: false,
+    });
   });
 });

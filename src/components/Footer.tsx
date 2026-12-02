@@ -32,8 +32,10 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
     ],
   },
   {
-    title: 'מידע ומשפטי',
+    title: 'מדריכים ומידע',
     links: [
+      { href: '/goout-coupon', label: 'קוד קופון ל-GoOut' },
+      { href: '/articles', label: 'מגזין ומדריכים' },
       { href: '/terms', label: 'תנאי שימוש' },
       { href: '/privacy', label: 'מדיניות פרטיות' },
       { href: '/accessibility', label: 'הצהרת נגישות' },

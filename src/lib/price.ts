@@ -53,3 +53,40 @@ export function priceLabel(party: Pick<Party, 'ticketPrice' | 'priceInfo'>): str
   if (view.closed) return SALES_CLOSED_LABEL;
   return view.free ? 'כניסה חופשית' : null;
 }
+
+export interface TablePriceView {
+  /** Main cell text, e.g. "החל מ-78.12 ₪", "פתיחת מכירה בקרוב", "אזל המלאי". */
+  primary: string;
+  /** Optional secondary note, e.g. "כניסה חופשית עד 23:30". */
+  secondary: string | null;
+  /** True only when tickets or registration are currently open. */
+  buyable: boolean;
+}
+
+/**
+ * Honest price summary for comparison tables (`/sylvester`, `/goout-coupon`).
+ * Guards `salesState === 'coming_soon'` before reading `ticketPrice`, because
+ * pre-sale GoOut pages can hold a placeholder tier price before sales open.
+ */
+export function tablePriceView(
+  party: Pick<Party, 'ticketPrice' | 'priceInfo' | 'soldOut'>,
+): TablePriceView {
+  const salesState = party.priceInfo?.salesState;
+  if (party.soldOut || salesState === 'sold_out') {
+    return { primary: 'אזל המלאי', secondary: null, buyable: false };
+  }
+  if (salesState === 'coming_soon') {
+    return { primary: 'פתיחת מכירה בקרוב', secondary: null, buyable: false };
+  }
+  const view = priceView(party);
+  if (view.closed) {
+    return { primary: SALES_CLOSED_LABEL, secondary: null, buyable: false };
+  }
+  if (view.amount !== null) {
+    return { primary: `החל מ-${view.amount} ₪`, secondary: view.freeLabel, buyable: true };
+  }
+  if (view.free) {
+    return { primary: 'כניסה חופשית', secondary: null, buyable: true };
+  }
+  return { primary: 'פרטים בעמוד', secondary: null, buyable: true };
+}

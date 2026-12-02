@@ -143,15 +143,16 @@ const CORE_GENRES: CrossLink[] = [
 const CORE_CITIES: CrossLink[] = CITIES_WITH_INVENTORY.map(CITY_LINK);
 const GUIDE_TECHNO_CLUBS: CrossLink = { label: "מדריך מועדוני טכנו בתל אביב", href: "/articles/מדריך-מועדוני-טכנו-בתל-אביב" };
 const GUIDE_TLV: CrossLink = { label: "המדריך המלא למסיבות בתל אביב", href: "/articles/מדריך-מסיבות-תל-אביב" };
+const GUIDE_SYLVESTER: CrossLink = { label: "איך לבחור מסיבת סילבסטר בתל אביב", href: "/articles/מדריך-מסיבות-סילבסטר-תל-אביב" };
 const GUIDE_EILAT: CrossLink = { label: "מסיבות ופסטיבלים באילת 2026", href: "/articles/מדריך-מסיבות-אילת-2026" };
 const GUIDE_RAVES: CrossLink = { label: "רייבים בישראל – מדריך למתחילים", href: "/articles/מדריך-רייבים-בישראל" };
 
 const GUIDES_BY_CITY: Record<string, CrossLink[]> = {
-  "tel-aviv": [GUIDE_TLV, GUIDE_TECHNO_CLUBS],
+  "tel-aviv": [GUIDE_SYLVESTER, GUIDE_TLV, GUIDE_TECHNO_CLUBS],
   "eilat": [GUIDE_EILAT],
   "haifa": [GUIDE_RAVES],
 };
-const GUIDES_DEFAULT: CrossLink[] = [GUIDE_TLV, GUIDE_RAVES, GUIDE_TECHNO_CLUBS];
+const GUIDES_DEFAULT: CrossLink[] = [GUIDE_SYLVESTER, GUIDE_TLV, GUIDE_RAVES, GUIDE_TECHNO_CLUBS];
 // Computed per-call (not a module-level const) so order and years always follow
 // the next upcoming occurrence. rosh-hashana isn't in HOLIDAYS, so it goes last.
 function getHolidayLinks(): CrossLink[] {

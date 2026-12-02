@@ -1,6 +1,8 @@
 import { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import PartyGrid from "@/components/PartyGrid";
+import ExploreMoreLinks from "@/components/ExploreMoreLinks";
 import { findHotNowCarousel } from "@/lib/carousels";
 import { findTaxonomyConfig, filterPartiesByTaxonomy } from "@/data/taxonomy";
 import { getCarousels, getParties } from "@/services/api";
@@ -154,11 +156,31 @@ export default async function ClubPage({
   };
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-10 pb-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
       {faqJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />}
       {nightClubJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(nightClubJsonLd) }} />}
+
+      {config?.breadcrumbs && config.breadcrumbs.length > 0 && (
+        <nav aria-label="פירורי לחם" className="mx-auto max-w-[1200px] px-4 pt-6 text-[13px] text-ink-3 sm:px-6" dir="rtl">
+          <ol className="flex flex-wrap items-center gap-2">
+            {config.breadcrumbs.map((crumb, idx) => (
+              <li key={`${crumb.label}-${idx}`} className="flex items-center gap-2">
+                {idx > 0 && <span aria-hidden>/</span>}
+                {crumb.path ? (
+                  <Link href={crumb.path} className="transition-colors hover:text-ink-2">
+                    {crumb.label}
+                  </Link>
+                ) : (
+                  <span className="text-ink-2">{crumb.label}</span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+
       <PartyGrid
         parties={filteredParties}
         hotPartyIds={Array.from(new Set(hotNowCarousel?.partyIds || []))}
@@ -182,6 +204,19 @@ export default async function ClubPage({
               <p key={paragraph.slice(0, 20)}>{paragraph}</p>
             ))}
         </div>
+        {config?.relatedPaths && config.relatedPaths.length > 0 && (
+          <div className="mt-6 flex flex-wrap gap-2.5 border-t border-hairline pt-5">
+            {config.relatedPaths.map((rel) => (
+              <Link
+                key={rel.path}
+                href={rel.path}
+                className="rounded-full border border-hairline bg-tile-raised px-4 py-1.5 text-[14px] font-medium text-ink transition-colors hover:border-action/50 hover:text-link"
+              >
+                {rel.label}
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
       {faqItems.length > 0 && (
@@ -197,6 +232,8 @@ export default async function ClubPage({
           </div>
         </section>
       )}
+
+      <ExploreMoreLinks context={{ kind: "city", slug: "tel-aviv" }} />
     </div>
   );
 }

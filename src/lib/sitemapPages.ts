@@ -23,7 +23,8 @@ const staticPages: SitemapEntry[] = [
   { url: `${BASE_URL}/sukkot`, changeFrequency: 'weekly', priority: 0.6 },
   { url: `${BASE_URL}/halloween`, changeFrequency: 'weekly', priority: 0.7 },
   { url: `${BASE_URL}/hanukkah`, changeFrequency: 'weekly', priority: 0.7 },
-  { url: `${BASE_URL}/sylvester`, changeFrequency: 'weekly', priority: 0.7 },
+  { url: `${BASE_URL}/sylvester`, changeFrequency: 'daily', priority: 0.85 },
+  { url: `${BASE_URL}/goout-coupon`, changeFrequency: 'daily', priority: 0.8 },
   { url: `${BASE_URL}/purim`, changeFrequency: 'weekly', priority: 0.6 },
   { url: `${BASE_URL}/yom-haatzmaut`, changeFrequency: 'weekly', priority: 0.6 },
   { url: `${BASE_URL}/tel-aviv-weekend-2026`, changeFrequency: 'weekly', priority: 0.7 },
@@ -63,6 +64,10 @@ const evergreenPaths = [
   '/club/jimmy-who',
   '/club/moon-child',
   '/club/room-48',
+  '/club/expo-tel-aviv',
+  '/club/panda-tlv',
+  '/club/john-doe',
+  '/club/cappella',
 ];
 
 export async function loadEventSitemaps(): Promise<EventSitemaps> {

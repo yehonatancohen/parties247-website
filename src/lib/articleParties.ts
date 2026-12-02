@@ -21,6 +21,11 @@ const tagHas = (party: Party, ...needles: string[]) =>
 const inArea = (party: Party, area: string, hebrew: string) =>
   (party.areas ?? []).includes(area) || tagHas(party, hebrew);
 
+const isSylvesterDate = (dateStr: string) => {
+  const md = dateStr.slice(5, 10);
+  return md === '12-30' || md === '12-31' || md === '01-01';
+};
+
 export const ARTICLE_PARTY_TOPICS: Record<string, ArticlePartyTopic> = {
   'מדריך-מועדוני-טכנו-בתל-אביב': {
     heading: 'מסיבות טכנו והאוס קרובות',
@@ -60,6 +65,12 @@ export const ARTICLE_PARTY_TOPICS: Record<string, ArticlePartyTopic> = {
     moreHref: '/cities/eilat',
     moreLabel: 'לכל המסיבות באילת',
     match: (p) => inArea(p, 'eilat', 'אילת'),
+  },
+  'מדריך-מסיבות-סילבסטר-תל-אביב': {
+    heading: 'מסיבות סילבסטר זמינות לרכישה',
+    moreHref: '/sylvester',
+    moreLabel: 'לכל מסיבות הסילבסטר',
+    match: (p) => isSylvesterDate(p.date) || tagHas(p, 'סילבסטר', 'sylvester', 'silvester'),
   },
 };
 

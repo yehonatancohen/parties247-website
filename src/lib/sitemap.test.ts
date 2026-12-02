@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildEventSitemaps, newestLastModified, objectIdTime, renderSitemapIndex, renderUrlset } from './sitemap';
+import { staticSitemapEntries } from './sitemapPages';
 
 const BASE = 'https://www.parties247.co.il';
 const NOW = new Date('2026-10-21T12:00:00Z');
@@ -56,5 +57,15 @@ describe('rendering', () => {
   it('newestLastModified ignores entries without a date', () => {
     expect(newestLastModified([{ url: 'a' }, { url: 'b', lastModified: '2026-07-03T22:00:00+03:00' }])).toBe('2026-07-03T19:00:00.000Z');
     expect(newestLastModified([{ url: 'a' }])).toBeUndefined();
+  });
+
+  it('includes goout-coupon, new club pages, and the Sylvester guide in staticSitemapEntries', () => {
+    const urls = new Set(staticSitemapEntries(null).map((e) => e.url));
+    expect(urls.has(`${BASE}/goout-coupon`)).toBe(true);
+    expect(urls.has(`${BASE}/club/expo-tel-aviv`)).toBe(true);
+    expect(urls.has(`${BASE}/club/panda-tlv`)).toBe(true);
+    expect(urls.has(`${BASE}/club/john-doe`)).toBe(true);
+    expect(urls.has(`${BASE}/club/cappella`)).toBe(true);
+    expect(urls.has(`${BASE}/articles/${encodeURIComponent('מדריך-מסיבות-סילבסטר-תל-אביב')}`)).toBe(true);
   });
 });

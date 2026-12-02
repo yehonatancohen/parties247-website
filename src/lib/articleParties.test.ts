@@ -33,6 +33,12 @@ describe('article party topics', () => {
     expect(eilat.match(party('a', { areas: ['eilat'] }))).toBe(true);
     expect(eilat.match(party('b', { areas: ['tel aviv'] }))).toBe(false);
   });
+
+  it('matches Sylvester window parties for the Sylvester comparison guide', () => {
+    const sylvester = ARTICLE_PARTY_TOPICS['מדריך-מסיבות-סילבסטר-תל-אביב'];
+    expect(sylvester.match(party('nye', { date: '2026-12-31T22:30:00' }))).toBe(true);
+    expect(sylvester.match(party('regular', { date: '2026-12-18T22:30:00' }))).toBe(false);
+  });
 });
 
 describe('pickArticleParties', () => {
