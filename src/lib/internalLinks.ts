@@ -41,7 +41,11 @@ export const CITY_HEBREW_NAMES: Record<string, string> = {
 // Cities whose listing page reliably resolves upcoming events (backend `areas`
 // tagging + the Hebrew city tag). Everything else falls back to a thin template
 // and must NOT be linked to prominently or indexed.
-export const CITIES_WITH_INVENTORY = ["tel-aviv", "haifa", "eilat"] as const;
+// Petah Tikva and Rishon LeZion joined once the backend started tagging those
+// cities in `areas` (2026-12-03). Any other city page indexes itself only while it
+// has MIN_CITY_PARTIES_TO_INDEX upcoming parties (see cities/[city]/page.tsx).
+export const CITIES_WITH_INVENTORY = ["tel-aviv", "haifa", "eilat", "petah-tikva", "rishon-lezion"] as const;
+export const MIN_CITY_PARTIES_TO_INDEX = 3;
 
 // Maps a backend `areas` key (lowercase English) OR the Hebrew city name to a
 // city page slug.
@@ -50,6 +54,14 @@ const AREA_TO_CITY_SLUG: Record<string, string> = {
   "tel-aviv": "tel-aviv",
   "haifa": "haifa",
   "eilat": "eilat",
+  "jerusalem": "jerusalem",
+  "petah tikva": "petah-tikva",
+  "rishon lezion": "rishon-lezion",
+  "herzliya": "herzliya",
+  "netanya": "netanya",
+  "beer sheva": "beer-sheva",
+  "ashdod": "ashdod",
+  "tiberias": "tiberias",
 };
 
 const HEBREW_CITY_TO_SLUG: Record<string, string> = Object.fromEntries(
@@ -63,10 +75,13 @@ export function resolveCitySlug(opts: {
   tags?: string[];
   locationName?: string;
 }): string | null {
-  for (const a of opts.areas ?? []) {
-    const hit = AREA_TO_CITY_SLUG[a.toLowerCase().trim()];
-    if (hit) return hit;
-  }
+  // An indexed city page first (Herzliya parties also carry "tel aviv"), so the
+  // event page's link goes to a page that can rank rather than a thin one.
+  const areaHits = (opts.areas ?? [])
+    .map((a) => AREA_TO_CITY_SLUG[a.toLowerCase().trim()])
+    .filter((slug): slug is string => Boolean(slug));
+  const indexed = areaHits.find((slug) => (CITIES_WITH_INVENTORY as readonly string[]).includes(slug));
+  if (indexed ?? areaHits[0]) return indexed ?? areaHits[0];
   for (const tag of opts.tags ?? []) {
     const hit = HEBREW_CITY_TO_SLUG[tag.trim()];
     if (hit) return hit;

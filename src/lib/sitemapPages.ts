@@ -8,6 +8,7 @@ import { CITIES_WITH_INVENTORY } from '@/lib/internalLinks';
 import { withFetchBudget } from '@/lib/buildBudget';
 import { buildEventSitemaps, type EventSitemaps, type SitemapEntry, type SitemapEvent } from '@/lib/sitemap';
 import { ARTISTS } from '@/data/artists';
+import { PARTY_SERIES } from '@/data/series';
 
 const apiBase = (process.env.NEXT_PUBLIC_API_URL || 'https://parties247-backend.onrender.com').replace(/\/$/, '');
 const API_URL = apiBase.endsWith('/api') ? apiBase : `${apiBase}/api`;
@@ -39,6 +40,7 @@ const staticPages: SitemapEntry[] = [
 // gated to the ones with real event inventory (the rest are noindex,follow).
 const evergreenPaths = [
   '/djs',
+  ...PARTY_SERIES.map((series) => series.path),
   ...ARTISTS.map(artist => `/dj/${artist.slug}`),
   '/genre/hip-hop-music',
   ...CITIES_WITH_INVENTORY.map((c) => `/cities/${c}`),

@@ -27,6 +27,7 @@ import { venueOf } from "@/components/home/homeData";
 import { HOLIDAYS, getHolidayWindow } from "@/lib/holidays";
 import { ARTISTS, matchesArtist } from '@/data/artists';
 import { findClubForParty } from '@/data/taxonomy';
+import { findSeriesForParty } from '@/data/series';
 
 export const revalidate = 60;
 
@@ -493,12 +494,18 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               return partyYmd >= w.start && partyYmd <= w.end;
             });
             const club = findClubForParty(party);
-            if (!citySlug && !genreSlug && !audienceSlug && !activeHoliday && !club) return null;
+            const series = findSeriesForParty(party);
+            if (!citySlug && !genreSlug && !audienceSlug && !activeHoliday && !club && !series) return null;
             const chip = "inline-flex items-center gap-1 rounded-full border border-hairline px-4 py-2 text-[15px] text-ink transition-colors hover:border-white/25 hover:bg-tile-hover";
             return (
               <section className={tile}>
                 <h2 className="mb-4 text-[21px] font-bold">עוד מסיבות שיכולות לעניין אותך</h2>
                 <div className="flex flex-wrap gap-2.5">
+                  {series && (
+                    <Link href={series.path} className={chip}>
+                      כל התאריכים של {series.label} {chevron}
+                    </Link>
+                  )}
                   {activeHoliday && (
                     <Link href={`/${activeHoliday.slug}`} className={chip}>
                       עוד מסיבות {activeHoliday.hebrewName} {chevron}

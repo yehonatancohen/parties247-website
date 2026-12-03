@@ -5,7 +5,8 @@ import { findHotNowCarousel } from "@/lib/carousels";
 import { getCarousels, getParties } from "@/services/api";
 import BackButton from "@/components/BackButton";
 import { BASE_URL } from "@/data/constants";
-import { CITY_HEBREW_NAMES, CITIES_WITH_INVENTORY } from "@/lib/internalLinks";
+import { CITY_HEBREW_NAMES, CITIES_WITH_INVENTORY, MIN_CITY_PARTIES_TO_INDEX } from "@/lib/internalLinks";
+import type { Party } from "@/data/types";
 
 export const revalidate = 300;
 
@@ -30,6 +31,28 @@ const CITY_BODIES: Record<string, string> = {
 
   'חיפה': `חיפה היא בירת הלילה של הצפון, עם סצנה עצמאית שלא מנסה לחקות את תל אביב. חיי הלילה מתרכזים בעיר התחתית ובמושבה הגרמנית – ברים חיים, מועדוני בוטיק והפקות שמושכות קהל מכל הקריות, מהעמקים ומהגליל. הקהל צעיר יחסית, בין היתר בזכות הטכניון ואוניברסיטת חיפה, וסצנת הטכנו והאלקטרוני המקומית פעילה ומגובשת.\n\nרוב האירועים מתקיימים בחמישי, שישי ושבת. מחירי הכניסה נמוכים בממוצע ממרכז הארץ, וכרטיס מוקדם משתלם במיוחד. מי שמגיע מהקריות או מהעמקים – שווה לתאם הסעה חזרה מראש, התחבורה הציבורית בלילה מוגבלת.\n\nהרשימה למטה מתעדכנת עם כל המסיבות והאירועים הקרובים בחיפה ובסביבה, כולל מיקום, גיל כניסה ומחיר עדכני, עם קישור ישיר לרכישת כרטיסים.`,
 };
+
+function filterCityParties(parties: Party[], citySlug: string, displayCityName: string): Party[] {
+  const lowerCity = citySlug.replace(/-/g, " ").toLowerCase();
+  return parties.filter((party) =>
+    (party.areas ?? []).some((a) => a === lowerCity || a === citySlug) ||
+    party.location.name.toLowerCase().includes(lowerCity) ||
+    party.region?.toLowerCase() === lowerCity ||
+    party.tags.some((tag) => tag.toLowerCase().includes(lowerCity)) ||
+    party.tags.some((tag) => tag.includes(displayCityName))
+  );
+}
+
+CITY_BODIES['פתח תקווה'] = `פתח תקווה הפכה לאחת מכתובות היציאה הקבועות של מרכז הארץ, במיוחד בלילות שישי ובערבי חג. רוב האירועים בעיר הם ליינים קבועים של מיינסטרים ומסיבות עם בר חופשי לגילאי 18+, כך שאפשר לצאת קרוב לבית בלי לנסוע לתל אביב.
+
+הליין המוכר בעיר הוא "מיינסטרים בקבוע • בר חופשי" ברחוב ברקת 9, שחוזר כמעט כל שישי ומפיק גם מהדורות חג. כרטיס מוקדם זול ממחיר הדלת, ובערבי חג הכרטיסים נגמרים מראש.
+
+הרשימה למטה מתעדכנת כל יום עם כל המסיבות הקרובות בפתח תקווה, כולל גיל כניסה, מחיר עדכני וקישור ישיר לרכישה.`;
+CITY_BODIES['ראשון לציון'] = `ראשון לציון מארחת מסיבות סוף שבוע וערבי חג לקהל מכל השפלה ודרום גוש דן. רוב האירועים בעיר הם מסיבות לגילאי 18+, חלקן עם אלכוהול חופשי, במתחמים כמו Drink & Garden ברחוב משה בקר 15.
+
+בחגים כמו חנוכה ופורים נוספות לעיר הפקות מיוחדות, והכרטיסים להן נמכרים מראש. כרטיס מוקדם כמעט תמיד זול ממחיר הדלת.
+
+הרשימה למטה מתעדכנת כל יום עם כל המסיבות הקרובות בראשון לציון, כולל גיל כניסה, מחיר עדכני וקישור ישיר לרכישה.`;
 
 const buildCityBody = (cityName: string) =>
   CITY_BODIES[cityName] ??
@@ -93,7 +116,17 @@ export async function generateMetadata({ params }: { params: { city: string } })
   const { city } = await params;
   const decodedSlug = decodeURIComponent(city);
   const cityName = getCityDisplayName(decodedSlug);
-  const hasInventory = (CITIES_WITH_INVENTORY as readonly string[]).includes(decodedSlug.toLowerCase());
+  // A listed city always indexes; any other city only while it has real parties
+  // (e.g. Herzliya or Jerusalem around a holiday). getParties is the same cached
+  // fetch the page itself makes.
+  let hasInventory = (CITIES_WITH_INVENTORY as readonly string[]).includes(decodedSlug.toLowerCase());
+  if (!hasInventory) {
+    try {
+      hasInventory = filterCityParties(await getParties(), decodedSlug, cityName).length >= MIN_CITY_PARTIES_TO_INDEX;
+    } catch {
+      hasInventory = false;
+    }
+  }
 
   const CITY_META_DESCRIPTIONS: Record<string, string> = {
     'תל אביב': 'מסיבות בתל אביב היום, הלילה ובסוף השבוע: כל הרייבים, מועדוני הטכנו, האוס והמיינסטרים בעיר – ליינים מעודכנים יומית וכרטיסים מוקדמים במקום אחד. Parties 24/7.',
@@ -140,15 +173,7 @@ export default async function CityPage({
     getCarousels(),
   ]);
 
-  const lowerCity = citySlug.replace(/-/g, " ").toLowerCase();
-
-  const cityParties = parties.filter((party) =>
-    (party.areas ?? []).some((a) => a === lowerCity || a === citySlug) ||
-    party.location.name.toLowerCase().includes(lowerCity) ||
-    party.region?.toLowerCase() === lowerCity ||
-    party.tags.some((tag) => tag.toLowerCase().includes(lowerCity)) ||
-    party.tags.some((tag) => tag.includes(displayCityName))
-  );
+  const cityParties = filterCityParties(parties, citySlug, displayCityName);
 
   const hotNowCarousel = findHotNowCarousel(carousels);
 
