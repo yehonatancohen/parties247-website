@@ -2,7 +2,7 @@ import React from 'react';
 import Link from "next/link";
 import { Party, FilterState } from '@/data/types'; // Adjust path
 import PartyCard from './PartyCard';
-import { sortRankedWithinNight } from './home/homeData';
+import { byDate, prioritizeAccount1, sortRankedWithinNight } from './home/homeData';
 
 // These must be Client Components that read/write to the URL
 import AdvancedFilter from './AdvancedFilter';
@@ -35,6 +35,7 @@ interface PartyGridProps {
   paginationMode?: 'path' | 'query';
   /** Render `parties` in the given order (already curated) instead of re-sorting by night. */
   keepOrder?: boolean;
+  chronological?: boolean;
 }
 
 export default function PartyGrid({
@@ -54,6 +55,7 @@ export default function PartyGrid({
   topSection,
   paginationMode = 'path',
   keepOrder = false,
+  chronological = false,
 }: PartyGridProps) {
 
   const searchTerm = typeof searchParams.query === 'string' ? searchParams.query : '';
@@ -108,7 +110,11 @@ export default function PartyGrid({
 
       return true;
     });
-  const filteredParties = keepOrder ? matchingParties : sortRankedWithinNight(matchingParties);
+  const filteredParties = chronological
+    ? [...matchingParties].sort(byDate)
+    : keepOrder
+      ? prioritizeAccount1(matchingParties)
+      : sortRankedWithinNight(matchingParties);
 
   // 3. Pagination Logic
   const totalPages = Math.max(1, Math.ceil(filteredParties.length / pageSize));

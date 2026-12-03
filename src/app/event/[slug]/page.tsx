@@ -10,6 +10,7 @@ import { BRAND_LOGO_URL } from "@/data/constants";
 import { CalendarIcon, LocationIcon, FireIcon, PartyPopperIcon, WhatsAppIcon } from "@/components/Icons";
 import ShareButtons from "@/components/ShareButtons";
 import DiscountCodeReveal from "@/components/DiscountCodeReveal";
+import { prioritizeAccount1 } from '@/components/home/homeData';
 import RelatedPartyCard from "@/components/RelatedPartyCard";
 import FlyerToPurchaseLink from "@/components/FlyerToPurchaseLink";
 import PurchaseButton from "@/components/PurchaseButton";
@@ -90,13 +91,13 @@ const fetchPartyData = cache(async function fetchPartyData(slug: string) {
     if (!finalParty) return null;
 
     const nowMs = Date.now();
-    const relatedParties = allParties.filter((p: Party) => {
+    const relatedParties = prioritizeAccount1(allParties.filter((p: Party) => {
       if (p.id === finalParty.id) return false;
       if (new Date(toIsraelISO(p.date)).getTime() < nowMs) return false;
       const inSameCity = p.location.name === finalParty.location.name;
       const hasSharedTag = p.tags.some(tag => finalParty.tags.includes(tag));
       return inSameCity || hasSharedTag;
-    }).slice(0, 4);
+    })).slice(0, 4);
 
     return { party: finalParty, relatedParties };
   } catch (error) {

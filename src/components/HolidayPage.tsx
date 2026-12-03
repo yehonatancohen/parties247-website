@@ -2,6 +2,7 @@ import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import PartyGrid from '@/components/PartyGrid';
+import { prioritizeAccount1 } from './home/homeData';
 import PartyComparisonTable from '@/components/PartyComparisonTable';
 import FaqBlock from '@/components/FaqBlock';
 import FlyerFan from '@/components/home/FlyerFan';
@@ -113,7 +114,7 @@ export default function HolidayPage({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-      {parties.map((party) => (
+      {prioritizeAccount1(parties).map((party) => (
         <script
           key={party.id}
           type="application/ld+json"
@@ -233,7 +234,7 @@ export default function HolidayPage({
               <h2 className="text-[24px] font-bold leading-tight sm:text-[32px]">{section.heading}</h2>
               <p className="mt-4 text-[17px] leading-[1.75] text-ink-2">{section.text}</p>
               <ul className="mt-4 border-t border-hairline">
-                {section.parties.map((party) => (
+                {prioritizeAccount1(section.parties).map((party) => (
                   <li key={party.id} className="border-b border-hairline">
                     <Link href={`/event/${party.slug}`} className="group block py-3">
                       <span className="block text-[17px] font-medium text-ink transition-colors group-hover:text-link">{party.name}</span>

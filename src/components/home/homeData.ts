@@ -68,12 +68,14 @@ export function cleanTitle(title: string): string {
     .trim();
 }
 
-const byDate = (a: Party, b: Party) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+export const byDate = (a: Party, b: Party) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 
-/** account1 events (our own referral account, with a coupon) get promoted placement. */
-export const isPromoted = (party: Party) => !party.soldOut && isCouponEligible(party.referralCode);
+export const byAccount = (a: Party, b: Party) =>
+  Number(isCouponEligible(b.referralCode)) - Number(isCouponEligible(a.referralCode));
 
-/** Available parties first, sold-out ones last, each group in date order. */
+export function prioritizeAccount1(parties: Party[]): Party[] {
+  return [...parties].sort(byAccount);
+}
 /**
  * Nothing to buy right now: sold out, or GoOut's sale isn't open (e.g. an event
  * abroad listed months ahead). These go after everything that can be bought.
@@ -81,24 +83,23 @@ export const isPromoted = (party: Party) => !party.soldOut && isCouponEligible(p
 export const isUnavailable = (party: Party): boolean => !!party.soldOut || priceView(party).closed;
 
 export function sortForDisplay(parties: Party[]): Party[] {
-  return [...parties].sort((a, b) => Number(isUnavailable(a)) - Number(isUnavailable(b)) || byDate(a, b));
+  return [...parties].sort((a, b) => byAccount(a, b) || Number(isUnavailable(a)) - Number(isUnavailable(b)) || byDate(a, b));
 }
 
 /**
  * Higher backend `rankScore` first (our commission per ticket x how likely a
- * visitor is to buy; the owner sets per-party commission in the admin). A party
- * without one (older backend) falls back to account1 first.
+ * visitor is to buy; the owner sets per-party commission in the admin).
  */
 export const byRank = (a: Party, b: Party) =>
-  (b.rankScore ?? -1) - (a.rankScore ?? -1) || Number(isPromoted(b)) - Number(isPromoted(a));
+  (b.rankScore ?? -1) - (a.rankScore ?? -1);
 
 /**
- * Same as sortForDisplay, but within each night the best-ranked parties lead.
- * Dates still read in order — a top-ranked Saturday party never jumps ahead of Thursday.
+ * Within each account group, order by night and rank parties within each night.
  */
 export function sortRankedWithinNight(parties: Party[]): Party[] {
   return [...parties].sort(
     (a, b) =>
+      byAccount(a, b) ||
       Number(isUnavailable(a)) - Number(isUnavailable(b)) ||
       (nightOf(a.date) ?? a.date).localeCompare(nightOf(b.date) ?? b.date) ||
       byRank(a, b) ||
@@ -108,10 +109,10 @@ export function sortRankedWithinNight(parties: Party[]): Party[] {
 
 /**
  * Order of a shelf's parties. Carousels the owner curated by hand (manualOrder)
- * keep their saved partyIds order; all others are shown by date.
+ * keep their saved partyIds order within each account group.
  */
 export function orderShelfParties(carousel: Pick<Carousel, 'manualOrder'>, parties: Party[]): Party[] {
-  return carousel.manualOrder ? parties : sortForDisplay(parties);
+  return carousel.manualOrder ? prioritizeAccount1(parties) : sortForDisplay(parties);
 }
 
 export interface HomeShelf {

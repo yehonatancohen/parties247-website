@@ -83,7 +83,7 @@ export default async function AllPartiesPaginatedPage({ params, searchParams }: 
 
   // Pass data to the Client Component
   return (
-    <PartyGrid
+    <PartyGrid chronological
       parties={data.parties}
       hotPartyIds={Array.from(new Set(data.hotPartyIds || []))}
       searchParams={resolvedSearchParams}

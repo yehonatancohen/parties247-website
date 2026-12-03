@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { prioritizeAccount1 } from '@/components/home/homeData';
 import ArchivePartyCard from '@/components/ArchivePartyCard';
 import { getPastParties, paginate, ARCHIVE_PAGE_SIZE } from '@/lib/archive';
 
@@ -34,7 +35,7 @@ export default async function ArchivePaginatedPage({ params }: Props) {
     notFound();
   }
 
-  const pageItems = paginate(pastParties, currentPage);
+  const pageItems = paginate(prioritizeAccount1(pastParties), currentPage);
 
   return (
     <div className="container mx-auto px-4 pt-10 md:pt-14 pb-16">

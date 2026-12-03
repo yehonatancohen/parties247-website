@@ -3,6 +3,7 @@ import { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import { cleanPartyDescription } from "@/lib/partyDescription";
 import Image from "next/image";
+import { prioritizeAccount1 } from '@/components/home/homeData';
 import RelatedPartyCard from "@/components/RelatedPartyCard";
 import { notFound } from "next/navigation";
 import { getPartyBySlug, getParties } from "@/services/api";
@@ -50,13 +51,13 @@ const fetchArchivedPartyData = cache(async function fetchArchivedPartyData(slug:
     // Upcoming events at the same venue or with a shared tag/genre — the
     // whole point of an archive page is to route residual interest forward.
     const nowMs = Date.now();
-    const upcomingRelated = upcomingParties.filter((p: Party) => {
+    const upcomingRelated = prioritizeAccount1(upcomingParties.filter((p: Party) => {
       if (p.id === party.id) return false;
       if (new Date(toIsraelISO(p.date)).getTime() < nowMs) return false;
       const inSameCity = p.location.name === party.location.name;
       const hasSharedTag = p.tags.some(tag => party.tags.includes(tag));
       return inSameCity || hasSharedTag;
-    }).slice(0, 4);
+    })).slice(0, 4);
 
     return { party, upcomingRelated };
   } catch (error) {

@@ -6,6 +6,8 @@ import { cleanTitle, venueOf } from '@/components/home/homeData';
 import { formatDayShort, formatTime } from '@/lib/nights';
 import { tablePriceView } from '@/lib/price';
 
+import { prioritizeAccount1 } from './home/homeData';
+
 interface PartyComparisonTableProps {
   parties: Party[];
   caption?: string;
@@ -63,7 +65,7 @@ export default function PartyComparisonTable({
           </tr>
         </thead>
         <tbody className="divide-y divide-hairline">
-          {parties.map((party) => {
+          {prioritizeAccount1(parties).map((party) => {
             const title = cleanTitle(party.name) || party.name;
             const venueLabel = resolveVenueLabel(party);
             const timeLabel = formatTime(party.date);

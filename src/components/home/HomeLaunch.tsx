@@ -10,7 +10,7 @@ import { heroFont } from './heroFont';
 import LaunchPartyCard from './LaunchPartyCard';
 import NightPicker, { NightPanel } from './NightPicker';
 import ShelfRow from './ShelfRow';
-import { buildShelves, byRank, isUnavailable, sortForDisplay, sortRankedWithinNight } from './homeData';
+import { buildShelves, byAccount, byRank, isUnavailable, sortForDisplay, sortRankedWithinNight } from './homeData';
 
 export interface HomeHoliday {
   slug: string;
@@ -51,11 +51,11 @@ export default function HomeLaunch({ parties, carousels, holidays }: HomeLaunchP
   const available = upcoming.filter((p) => !p.soldOut && p.imageUrl);
   const allShelves = buildShelves(carousels, parties);
 
-  // ── Flyer wall: best-ranked parties first (commission x buy likelihood),
+  // ── Flyer wall: account1 first, then rank (commission x buy likelihood),
   // then curated "hot" picks, then the soonest parties.
   const hotIds = new Set((allShelves[0]?.parties ?? []).map((p) => p.id));
   const wallParties = [...available]
-    .sort((a, b) => Number(isUnavailable(a)) - Number(isUnavailable(b)) || byRank(a, b) || Number(hotIds.has(b.id)) - Number(hotIds.has(a.id)))
+    .sort((a, b) => byAccount(a, b) || Number(isUnavailable(a)) - Number(isUnavailable(b)) || byRank(a, b) || Number(hotIds.has(b.id)) - Number(hotIds.has(a.id)))
     .slice(0, 32);
 
   // ── Night picker

@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
+import { prioritizeAccount1 } from '@/components/home/homeData';
 import ArchivePartyCard from '@/components/ArchivePartyCard';
 import { getPastParties, paginate, ARCHIVE_PAGE_SIZE } from '@/lib/archive';
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 
 export default async function ArchiveIndexPage() {
   const pastParties = await getPastParties();
-  const pageItems = paginate(pastParties, 1);
+  const pageItems = paginate(prioritizeAccount1(pastParties), 1);
   const totalPages = Math.max(1, Math.ceil(pastParties.length / ARCHIVE_PAGE_SIZE));
 
   return (

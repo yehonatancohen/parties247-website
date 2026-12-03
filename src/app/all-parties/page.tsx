@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
+import { prioritizeAccount1 } from '@/components/home/homeData';
 import PartyGrid from '@/components/PartyGrid';
 import * as api from '@/services/api';
 import { findHotNowCarousel } from '@/lib/carousels';
@@ -8,7 +9,7 @@ import { getUpcomingHolidayLinks } from '@/lib/holidays';
 import HolidayLinks from '@/components/HolidayLinks';
 
 // Parties happening between now and the end of the coming Saturday (Israel weekend).
-function getWeekendParties(parties: { date: string }[]) {
+function getWeekendParties<T extends { date: string }>(parties: T[]) {
   const now = new Date();
   const endOfSaturday = new Date(now);
   endOfSaturday.setDate(now.getDate() + ((6 - now.getDay() + 7) % 7));
@@ -138,7 +139,7 @@ export default async function AllPartiesPage({
           </div>
         </section>
 
-        <PartyGrid
+        <PartyGrid chronological
           parties={data.parties}
           hotPartyIds={Array.from(new Set(data.hotPartyIds || []))}
           searchParams={resolvedSearchParams}
@@ -149,13 +150,13 @@ export default async function AllPartiesPage({
           aiFilterIds={ai_filter ? ai_filter.split(',') : undefined}
           aiQuery={query}
           topSection={(() => {
-            const weekendParties = getWeekendParties(data.parties) as typeof data.parties;
+            const weekendParties = getWeekendParties(data.parties);
             if (weekendParties.length < 3) return null;
             return (
               <section className="mb-8">
                 <h2 className="mb-4 text-right text-[21px] font-bold text-ink">הסופ״ש הקרוב</h2>
                 <div className="flex gap-3 overflow-x-auto pb-2" dir="rtl">
-                  {weekendParties.slice(0, 8).map(party => (
+                  {prioritizeAccount1(weekendParties).slice(0, 8).map(party => (
                     <Link
                       key={party.id}
                       href={`/event/${party.slug}`}

@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { byRank, cleanTitle, orderShelfParties, sortRankedWithinNight, venueOf } from './homeData';
 import { Party } from '@/data/types';
+
+vi.hoisted(() => {
+  vi.stubEnv('NEXT_PUBLIC_ACCOUNT1_REFERRAL_CODE', 'test-account1');
+});
 
 const at = (location: string) => ({ location } as unknown as Party);
 
@@ -29,7 +33,17 @@ describe('cleanTitle', () => {
 describe('sortRankedWithinNight', () => {
   const party = (id: string, date: string, extra: Partial<Party> = {}) => ({ id, date, ...extra } as Party);
 
-  it('orders by rank inside a night but never across nights', () => {
+  it('puts account1 first across nights and ahead of higher-ranked parties', () => {
+    const account1 = { referralCode: 'test-account1', rankScore: 1 };
+    const sorted = sortRankedWithinNight([
+      party('thu-high', '2026-10-15T22:00:00', { rankScore: 100 }),
+      party('fri-account1', '2026-10-16T23:00:00', account1),
+      party('thu-account1', '2026-10-15T23:00:00', account1),
+    ]);
+    expect(sorted.map((p) => p.id)).toEqual(['thu-account1', 'fri-account1', 'thu-high']);
+  });
+
+  it('orders by rank inside each account group and night', () => {
     const sorted = sortRankedWithinNight([
       party('thu-low', '2026-10-15T23:00:00', { rankScore: 10 }),
       party('fri-top', '2026-10-16T23:00:00', { rankScore: 100 }),
