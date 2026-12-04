@@ -12,7 +12,6 @@ import { getAllPartiesIncludingPast } from '@/services/api';
 import { BASE_URL, COUPON_CODE, isCouponEligible } from '@/data/constants';
 import { cleanTitle, isUnavailable } from '@/components/home/homeData';
 import { formatDayShort } from '@/lib/nights';
-import { toIsraelISO } from '@/lib/dates';
 
 export const revalidate = 300;
 
@@ -74,20 +73,11 @@ export default async function SeriesHubPage({
     name: series.title,
     description: series.description,
     url: pageUrl,
-    numberOfItems: upcoming.length,
+    numberOfItems: Math.min(upcoming.length, 20),
     itemListElement: upcoming.slice(0, 20).map((p, index) => ({
       '@type': 'ListItem',
       position: index + 1,
       url: `${BASE_URL}/event/${p.slug}`,
-      item: {
-        '@type': 'Event',
-        name: p.name,
-        startDate: toIsraelISO(p.date),
-        url: `${BASE_URL}/event/${p.slug}`,
-        ...(p.imageUrl ? { image: p.imageUrl } : {}),
-        eventStatus: `https://schema.org/${p.eventStatus ?? 'EventScheduled'}`,
-        eventAttendanceMode: `https://schema.org/${p.eventAttendanceMode ?? 'OfflineEventAttendanceMode'}`,
-      },
     })),
   };
 
