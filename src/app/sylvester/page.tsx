@@ -27,7 +27,7 @@ function buildSections(parties: Party[], year: number): HolidaySection[] {
     {
       heading: 'מסיבות סילבסטר עם אלכוהול חופשי',
       text: 'במסיבות האלה האלכוהול כלול במחיר הכרטיס. מה בדיוק כלול ועד איזו שעה, תמצאו בעמוד של כל אירוע.',
-      parties: open.filter((p) => p.tags.some((t) => t.includes('אלכוהול חופשי'))),
+      parties: open.filter(hasFreeAlcohol),
       more: { href: '/parties/free-alcohol-parties-tel-aviv', label: 'לכל מסיבות האלכוהול החופשי' },
     },
     {
@@ -49,16 +49,50 @@ function buildSections(parties: Party[], year: number): HolidaySection[] {
   ];
 }
 
+const hasFreeAlcohol = (p: Party) => p.tags.some((t) => t.includes('אלכוהול חופשי'));
+
+// Only tiers actually on sale: a "coming soon" event can carry a placeholder price.
+const isPriced = (p: Party) =>
+  !p.soldOut && p.priceInfo?.salesState === 'on_sale' && (p.ticketPrice ?? 0) > 0;
+const priceOf = (p: Party) => Math.round(p.ticketPrice as number);
+
+/** "X (77 ₪), Y (78 ₪)" for the cheapest parties, emoji stripped from promoter titles. */
+const listCheapest = (parties: Party[], max: number) =>
+  parties
+    .filter(isPriced)
+    .sort((a, b) => priceOf(a) - priceOf(b))
+    .slice(0, max)
+    .map((p) => `${p.name.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').trim()} (${priceOf(p)} ₪)`)
+    .join(', ');
+
+/** Live facts in one paragraph. AI answers and snippets quote this kind of line, so every number is computed. */
+function buildSummary(parties: Party[], year: number): string {
+  const open = parties.filter((p) => !p.soldOut);
+  const tlv = open.filter(isInTelAviv).length;
+  const free = open.filter(hasFreeAlcohol).length;
+  const prices = open.filter(isPriced).map(priceOf);
+  const doors = open
+    .filter((p) => p.date.startsWith(`${year}-12-31`))
+    .map((p) => p.date.slice(11, 16))
+    .sort();
+  if (open.length < 3) return '';
+  return [
+    `${open.length} מסיבות סילבסטר ${year + 1} מופיעות כרגע באתר${tlv > 1 ? `, ${tlv} מהן בתל אביב` : ''}${free > 1 ? ` ו-${free} עם אלכוהול חופשי` : ''}.`,
+    prices.length >= 3 ? `מחירי הכרטיסים מתחילים ב-${Math.min(...prices)} ₪.` : '',
+    doors.length >= 3 && doors[0] !== doors[doors.length - 1]
+      ? `ב-31.12 הדלתות נפתחות בין ${doors[0]} ל-${doors[doors.length - 1]}.`
+      : '',
+  ].filter(Boolean).join(' ');
+}
+
 function buildFaqs(year: number, parties: Party[]): HolidayFaq[] {
   const next = year + 1;
   // Noon UTC, so the weekday is the same in every server timezone.
   const weekday = new Intl.DateTimeFormat('he-IL', { weekday: 'long', timeZone: 'UTC' }).format(
     new Date(Date.UTC(year, 11, 31, 12)),
   );
-  // Only tiers actually on sale: a "coming soon" event can carry a placeholder price.
-  const prices = parties
-    .filter((p) => !p.soldOut && p.priceInfo?.salesState === 'on_sale' && (p.ticketPrice ?? 0) > 0)
-    .map((p) => Math.round(p.ticketPrice as number));
+  const prices = parties.filter(isPriced).map(priceOf);
+  const cheapestTlv = listCheapest(parties.filter(isInTelAviv), 4);
 
   return [
     {
@@ -71,7 +105,7 @@ function buildFaqs(year: number, parties: Party[]): HolidayFaq[] {
     },
     {
       question: `איפה חוגגים סילבסטר ${next} בתל אביב?`,
-      answer: 'במועדונים, ברוף-טופים ובמתחמי אירועים ברחבי העיר. כל האירועים שכבר פורסמו בתל אביב, עם הכתובת, מרוכזים בעמוד הזה תחת "מסיבות סילבסטר בתל אביב".',
+      answer: `במועדונים, ברוף-טופים ובמתחמי אירועים ברחבי העיר.${cheapestTlv ? ` בין המסיבות שבמכירה: ${cheapestTlv}.` : ''} כל האירועים בתל אביב, עם הכתובת, מרוכזים בעמוד הזה תחת "מסיבות סילבסטר בתל אביב".`,
     },
     {
       question: 'יש מסיבות סילבסטר עם אלכוהול חופשי?',
@@ -84,9 +118,13 @@ function buildFaqs(year: number, parties: Party[]): HolidayFaq[] {
     ...(prices.length >= 3
       ? [{
           question: `כמה עולה כרטיס למסיבת סילבסטר ${year}/${next}?`,
-          answer: `נכון לעכשיו מחירי הכרטיסים במכירה מתחילים בין ${Math.min(...prices)} ל-${Math.max(...prices)} ₪, לפי האירוע והסבב. מסיבות עם אלכוהול חופשי בדרך כלל יקרות יותר.`,
+          answer: `נכון לעכשיו מחירי הכרטיסים במכירה מתחילים בין ${Math.min(...prices)} ל-${Math.max(...prices)} ₪, לפי האירוע והסבב. הזולות ביותר כרגע: ${listCheapest(parties, 3)}.`,
         }]
       : []),
+    {
+      question: 'איפה קונים כרטיסים למסיבות סילבסטר?',
+      answer: 'בוחרים מסיבה בעמוד הזה ולוחצים על "כרטיסים". הקישור מוביל לעמוד המכירה הרשמי של האירוע, ושם משלמים ומקבלים את הכרטיס.',
+    },
     {
       question: 'יש מסיבות סילבסטר לנוער?',
       answer: 'רוב מסיבות הסילבסטר באתר הן מגיל 18 ומעלה. גיל הכניסה מופיע בכל אירוע, ואירועים לנוער מרוכזים בעמוד מסיבות הנוער שלנו.',
@@ -175,6 +213,7 @@ export default async function SylvesterPage() {
           { href: '/articles/מדריך-מסיבות-סילבסטר-תל-אביב', label: 'מדריך השוואה: איך לבחור מסיבת סילבסטר בתל אביב' },
         ],
       }}
+      summary={buildSummary(parties, window.year)}
       sections={buildSections(parties, window.year)}
       faqs={buildFaqs(window.year, parties)}
     />

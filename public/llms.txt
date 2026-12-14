@@ -16,6 +16,9 @@ Content is updated in real time from verified promoters and venues.
 
 ## Key Aggregation Pages / עמודי ריכוז עיקריים
 
+### Sylvester / New Year's Eve 2027 — סילבסטר 2027
+- https://www.parties247.co.il/sylvester — כל מסיבות הסילבסטר (31.12.2026), עם מחירים, שעות וטבלת השוואה
+
 ### By City / לפי עיר
 - https://www.parties247.co.il/cities/tel-aviv — מסיבות תל אביב
 - https://www.parties247.co.il/cities/haifa — מסיבות חיפה

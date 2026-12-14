@@ -45,6 +45,8 @@ interface HolidayPageProps {
   sections?: HolidaySection[];
   /** Optional server-rendered HTML comparison table of the holiday's live parties. */
   comparison?: HolidayComparisonConfig;
+  /** One or two plain sentences with the live facts (count, prices, hours), shown above the grid. */
+  summary?: string;
   /** Optional full-bleed hero background image (e.g. `/purim-hero.png`). */
   heroImage?: string;
 }
@@ -67,6 +69,7 @@ export default function HolidayPage({
   faqs,
   sections = [],
   comparison,
+  summary,
   heroImage,
 }: HolidayPageProps) {
   const yearLabel = getHolidayYearLabel(def, window);
@@ -172,6 +175,11 @@ export default function HolidayPage({
           <h2 className="mx-auto max-w-[1200px] px-4 pt-6 text-center text-[28px] font-bold sm:px-6 sm:text-[40px]">
             לוח מסיבות {def.hebrewName}
           </h2>
+          {summary && parties.length > 0 && (
+            <p className="mx-auto mt-4 max-w-[680px] px-4 text-center text-[17px] leading-[1.65] text-ink-2 sm:px-6">
+              {summary}
+            </p>
+          )}
 
           {parties.length > 0 ? (
             <PartyGrid parties={parties} showFilters={false} showSearch={false} title="" keepOrder />
