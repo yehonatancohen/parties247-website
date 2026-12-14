@@ -56,8 +56,8 @@ export function venueOf(party: Party): string {
 }
 
 export function priceOf(party: Party): number | null {
-  const p = party.ticketPrice;
-  return typeof p === 'number' && p > 0 ? Math.round(p) : null;
+  const { amount } = priceView(party);
+  return amount === null ? null : Math.round(amount);
 }
 
 /** Carousel titles are typed in the admin with trailing emoji ("חם עכשיו🔥"). */

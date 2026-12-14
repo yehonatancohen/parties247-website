@@ -22,7 +22,7 @@ import { BASE_URL, LAST_TICKETS_TAG, isCouponEligible } from "@/data/constants";
 import { resolveCitySlug, resolveAudienceSlug, CITY_HEBREW_NAMES, AUDIENCE_HE_LABEL } from "@/lib/internalLinks";
 import { toIsraelISO } from "@/lib/dates";
 import { eventMetaDescription, eventMetaTitle, eventSummary, googleCalendarUrl, shareUrl } from "@/lib/eventMeta";
-import { priceView, priceLabel, schemaPrice, SALES_CLOSED_LABEL } from "@/lib/price";
+import { priceView, priceLabel, schemaPrice, COMING_SOON_LABEL, SALES_CLOSED_LABEL } from "@/lib/price";
 import { formatLongDate, formatTime } from "@/lib/nights";
 import { venueOf } from "@/components/home/homeData";
 import { HOLIDAYS, getHolidayWindow } from "@/lib/holidays";
@@ -407,6 +407,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                 <p className="mb-4 text-[21px] font-semibold text-ink">כניסה חופשית</p>
               ) : price.closed ? (
                 <p className="mb-4 text-[21px] font-semibold text-ink-2">{SALES_CLOSED_LABEL}</p>
+              ) : price.comingSoon ? (
+                <p className="mb-4 text-[21px] font-semibold text-ink-2">{COMING_SOON_LABEL}</p>
               ) : null}
 
               <div className="flex flex-col gap-3">

@@ -25,7 +25,6 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
     title: 'מסיבות לפי חג',
     links: [
       { href: '/sylvester', label: 'מסיבות סילבסטר' },
-      { href: '/parties/sylvester-parties-tel-aviv', label: 'סילבסטר בתל אביב' },
       { href: '/hanukkah', label: 'מסיבות חנוכה' },
       { href: '/purim', label: 'מסיבות פורים' },
       { href: '/yom-haatzmaut', label: 'מסיבות יום העצמאות' },

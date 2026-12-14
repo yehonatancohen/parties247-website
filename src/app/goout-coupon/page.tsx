@@ -249,12 +249,6 @@ export default async function GoOutCouponPage() {
                 לעמוד מסיבות סילבסטר {sylvYears} המלא
               </Link>
               <Link
-                href="/parties/sylvester-parties-tel-aviv"
-                className="font-medium text-link underline-offset-4 hover:underline"
-              >
-                מסיבות סילבסטר בתל אביב
-              </Link>
-              <Link
                 href="/articles/מדריך-מסיבות-סילבסטר-תל-אביב"
                 className="font-medium text-link underline-offset-4 hover:underline"
               >

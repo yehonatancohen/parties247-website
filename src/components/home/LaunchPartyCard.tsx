@@ -4,7 +4,7 @@ import { Party } from '@/data/types';
 import { isCouponEligible } from '@/data/constants';
 import { formatDayShort, formatTime } from '@/lib/nights';
 import { priceOf, venueOf } from './homeData';
-import { priceView } from '@/lib/price';
+import { COMING_SOON_LABEL, priceView } from '@/lib/price';
 
 interface LaunchPartyCardProps {
   party: Party;
@@ -66,6 +66,8 @@ export default function LaunchPartyCard({ party, sizes, eager = false }: LaunchP
               'כניסה חופשית'
             ) : salesClosed ? (
               'המכירה לא פתוחה'
+            ) : priceView(party).comingSoon ? (
+              COMING_SOON_LABEL
             ) : (
               'מחיר בדף האירוע'
             )}

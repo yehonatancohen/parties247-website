@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { cache } from 'react';
 import { Metadata } from 'next';
 import HolidayPage, { HolidayFaq, HolidaySection } from '@/components/HolidayPage';
 import * as api from '@/services/api';
@@ -12,17 +12,17 @@ const DEF = HOLIDAYS.sylvester;
 
 const isInTelAviv = (p: Party) =>
   p.tags.some((t) => t.includes('תל אביב')) || /תל אביב|tel aviv/i.test(p.location.name);
-const OUTSIDE_TLV = /ירושלים|jerusalem|הרצליה|hertz?e?li[yj]?a|פתח תקווה|חיפה|haifa|אילת|eilat|נתניה|ראשון לציון|באר שבע|אשדוד/i;
+const OUTSIDE_TLV = /השרון|sharon|petah ?tikva|ירושלים|jerusalem|הרצליה|hertz?e?li[yj]?a|פתח תקווה|חיפה|haifa|אילת|eilat|נתניה|ראשון לציון|באר שבע|אשדוד/i;
 const OLDER_CROWD = /(^|\D)(2[1-9]|3\d)\s*\+|\+\s*(2[1-9]|3\d)(\D|$)/;
 
-function buildSections(parties: Party[]): HolidaySection[] {
+function buildSections(parties: Party[], year: number): HolidaySection[] {
   const open = parties.filter((p) => !p.soldOut);
   return [
     {
       heading: 'מסיבות סילבסטר בתל אביב',
-      text: 'תל אביב מרכזת את רוב חגיגות הסילבסטר בישראל: מועדונים, רוף-טופים ומתחמי אירועים. אלה המסיבות בעיר שכבר נפתחו.',
+      text: 'תל אביב מרכזת את רוב חגיגות הסילבסטר בישראל: מסיבות מיינסטרים במועדונים, חגיגות על גגות, אירועים עם אלכוהול חופשי והפקות גדולות במתחמי אירועים. כדי לבחור, התחילו מהסגנון ומהתקציב: כרטיס עם אלכוהול חופשי יקר יותר אבל כולל את השתייה, ובמסיבת מועדון רגילה משלמים על הבר בנפרד. אלה המסיבות בעיר שכבר פורסמו.',
       parties: open.filter(isInTelAviv),
-      more: { href: '/parties/sylvester-parties-tel-aviv', label: 'לכל מסיבות הסילבסטר בתל אביב' },
+      more: { href: '/cities/tel-aviv', label: 'לכל המסיבות בתל אביב' },
     },
     {
       heading: 'מסיבות סילבסטר עם אלכוהול חופשי',
@@ -34,6 +34,11 @@ function buildSections(parties: Party[]): HolidaySection[] {
       heading: 'סילבסטר מחוץ לתל אביב: ירושלים, השרון והמרכז',
       text: 'לא חייבים להגיע לתל אביב כדי לחגוג. אלה מסיבות הסילבסטר בשאר הארץ.',
       parties: open.filter((p) => !isInTelAviv(p) && OUTSIDE_TLV.test(`${p.location.name} ${p.name}`)),
+    },
+    {
+      heading: `מסיבות 1.1: ממשיכים לחגוג ב-1 בינואר ${year + 1}`,
+      text: 'לא הספיק לכם לילה אחד? אלה המסיבות שמתקיימות בערב שאחרי הסילבסטר.',
+      parties: open.filter((p) => p.date.startsWith(`${year + 1}-01-01`) && Number(p.date.slice(11, 13)) >= 12),
     },
     {
       heading: 'מסיבות סילבסטר 24+ ו-30+',
@@ -65,6 +70,14 @@ function buildFaqs(year: number, parties: Party[]): HolidayFaq[] {
       answer: `מדובר באותו לילה. סילבסטר ${year} הוא התאריך, 31.12.${year}, ויש מפיקים שקוראים לו סילבסטר ${next} על שם השנה שנכנסת בחצות.`,
     },
     {
+      question: `איפה חוגגים סילבסטר ${next} בתל אביב?`,
+      answer: 'במועדונים, ברוף-טופים ובמתחמי אירועים ברחבי העיר. כל האירועים שכבר פורסמו בתל אביב, עם הכתובת, מרוכזים בעמוד הזה תחת "מסיבות סילבסטר בתל אביב".',
+    },
+    {
+      question: 'יש מסיבות סילבסטר עם אלכוהול חופשי?',
+      answer: 'כן, יש אירועים שבהם הכרטיס כולל אלכוהול חופשי. הם מסומנים בתגית "אלכוהול חופשי", ומה בדיוק כלול מפורט בעמוד האירוע.',
+    },
+    {
       question: 'איפה עורכים את מסיבות הסילבסטר הכי גדולות?',
       answer: 'בעיקר בתל אביב, במועדונים, באולמות אירועים ובגגות, לצד מסיבות בירושלים, בשרון ובמקומות נוספים בארץ. כל האירועים שפורסמו מופיעים בעמוד הזה.',
     },
@@ -93,7 +106,8 @@ function buildFaqs(year: number, parties: Party[]): HolidayFaq[] {
   ];
 }
 
-async function getData() {
+// Shared by generateMetadata and the page, so the live count in the title costs no extra fetch.
+const getData = cache(async () => {
   try {
     const [allParties, curation] = await Promise.all([api.getParties(), api.getHolidayCuration(DEF.slug)]);
     return applyHolidayCuration(filterPartiesInHolidayWindow(allParties, DEF), allParties, curation);
@@ -103,20 +117,22 @@ async function getData() {
     // instead of replacing it with an empty one (build time is handled in api.ts).
     throw error;
   }
-}
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const window = getHolidayWindow(DEF);
   const { year } = window;
-  const years = getHolidayYearLabel(DEF, window);
+  // People search the year that comes in at midnight ("סילבסטר 2027"), so it leads.
+  const name = `מסיבות סילבסטר ${year + 1}`;
+  const count = (await getData()).filter((p) => !p.soldOut).length;
   return {
-    title: `מסיבות סילבסטר ${years} בתל אביב ובכל הארץ`,
-    description: `כל מסיבות הסילבסטר ${year} במקום אחד: ליל 31.12.${year}, חוגגים את ${year + 1} בתל אביב ובכל הארץ. אלכוהול חופשי, רוף-טופים ומועדונים, עם מחירים וכרטיסים מעודכנים.`,
+    title: `${name} בתל אביב ובכל הארץ${count >= 5 ? ` (${count} מסיבות)` : ''}`,
+    description: `כל מסיבות הסילבסטר של ליל 31.12.${year} במקום אחד, בתל אביב ובכל הארץ. אלכוהול חופשי, רוף-טופים ומועדונים, עם מחירים וכרטיסים מעודכנים.`,
     keywords: ['מסיבות סילבסטר', `סילבסטר ${year}`, `סילבסטר ${year + 1}`, 'מסיבות סילבסטר בתל אביב', 'סילבסטר אלכוהול חופשי', 'מסיבת ראש השנה האזרחית', 'ניו איירס פארטי', 'מסיבות 31.12'],
     alternates: { canonical: '/sylvester' },
     openGraph: {
-      title: `מסיבות סילבסטר ${years} | Parties24/7`,
-      description: `מחפשים לאן לצאת בסילבסטר? כל המסיבות הגדולות של ליל ${years} מרוכזות כאן לפי תאריך. כנסו עכשיו!`,
+      title: `${name} | Parties24/7`,
+      description: `מחפשים לאן לצאת בסילבסטר? כל המסיבות הגדולות של ליל 31.12.${year} מרוכזות כאן לפי תאריך. כנסו עכשיו!`,
       url: `${BASE_URL}/sylvester`,
       type: 'website',
     },
@@ -133,7 +149,7 @@ export default async function SylvesterPage() {
       def={DEF}
       window={window}
       parties={parties}
-      heroTitle={`מסיבות סילבסטר ${years}`}
+      heroTitle={`מסיבות סילבסטר ${window.year + 1}`}
       heroSubtitle={
         <>
           המסיבות הגדולות של ליל 31 בדצמבר {window.year}, בתל אביב ובכל הארץ.
@@ -159,7 +175,7 @@ export default async function SylvesterPage() {
           { href: '/articles/מדריך-מסיבות-סילבסטר-תל-אביב', label: 'מדריך השוואה: איך לבחור מסיבת סילבסטר בתל אביב' },
         ],
       }}
-      sections={buildSections(parties)}
+      sections={buildSections(parties, window.year)}
       faqs={buildFaqs(window.year, parties)}
     />
   );

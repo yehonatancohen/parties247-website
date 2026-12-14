@@ -13,9 +13,15 @@ export interface PriceView {
    * so instead of showing a buy button.
    */
   closed: boolean;
+  /**
+   * The sale hasn't opened yet. No amount is given: GoOut often holds a
+   * placeholder tier price until then (an Expo night was listed at ₪12).
+   */
+  comingSoon: boolean;
 }
 
 export const SALES_CLOSED_LABEL = 'המכירה לא פתוחה כרגע';
+export const COMING_SOON_LABEL = 'פתיחת מכירה בקרוב';
 
 /**
  * The one reading of a party's price for every surface (event page, cards,
@@ -29,13 +35,15 @@ export const SALES_CLOSED_LABEL = 'המכירה לא פתוחה כרגע';
  */
 export function priceView(party: Pick<Party, 'ticketPrice' | 'priceInfo'>): PriceView {
   const info = party.priceInfo;
-  const amount = typeof party.ticketPrice === 'number' && party.ticketPrice > 0 ? party.ticketPrice : null;
-  const free = amount === null && Boolean(info?.onlyFree);
+  const comingSoon = info?.salesState === 'coming_soon';
+  const amount = !comingSoon && typeof party.ticketPrice === 'number' && party.ticketPrice > 0 ? party.ticketPrice : null;
+  const free = amount === null && !comingSoon && Boolean(info?.onlyFree);
   return {
     amount,
     free,
     freeLabel: amount !== null && info?.hasFree ? info.freeLabel ?? 'כניסה חופשית בהרשמה מראש' : null,
     closed: amount === null && !free && info?.salesState === 'closed',
+    comingSoon,
   };
 }
 
@@ -51,6 +59,7 @@ export function priceLabel(party: Pick<Party, 'ticketPrice' | 'priceInfo'>): str
   const view = priceView(party);
   if (view.amount !== null) return `כרטיסים החל מ-${view.amount} ₪`;
   if (view.closed) return SALES_CLOSED_LABEL;
+  if (view.comingSoon) return COMING_SOON_LABEL;
   return view.free ? 'כניסה חופשית' : null;
 }
 
@@ -65,8 +74,6 @@ export interface TablePriceView {
 
 /**
  * Honest price summary for comparison tables (`/sylvester`, `/goout-coupon`).
- * Guards `salesState === 'coming_soon'` before reading `ticketPrice`, because
- * pre-sale GoOut pages can hold a placeholder tier price before sales open.
  */
 export function tablePriceView(
   party: Pick<Party, 'ticketPrice' | 'priceInfo' | 'soldOut'>,
@@ -75,10 +82,10 @@ export function tablePriceView(
   if (party.soldOut || salesState === 'sold_out') {
     return { primary: 'אזל המלאי', secondary: null, buyable: false };
   }
-  if (salesState === 'coming_soon') {
-    return { primary: 'פתיחת מכירה בקרוב', secondary: null, buyable: false };
-  }
   const view = priceView(party);
+  if (view.comingSoon) {
+    return { primary: COMING_SOON_LABEL, secondary: null, buyable: false };
+  }
   if (view.closed) {
     return { primary: SALES_CLOSED_LABEL, secondary: null, buyable: false };
   }
