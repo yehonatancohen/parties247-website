@@ -48,14 +48,14 @@ describe('getHolidayWindow', () => {
 });
 
 describe('getUpcomingHolidayLinks', () => {
-  it('lists the nearest holidays first, with both years for Sylvester', () => {
+  it('lists the nearest holidays first, with the incoming year for Sylvester', () => {
     expect(getUpcomingHolidayLinks(2, new Date('2026-12-01T10:00:00Z'))).toEqual([
       { label: 'מסיבות חנוכה 2026', href: '/hanukkah' },
-      { label: 'מסיבות סילבסטר 2026/2027', href: '/sylvester' },
+      { label: 'מסיבות סילבסטר 2027', href: '/sylvester' },
     ]);
   });
   it('keeps the season year on New Year day itself', () => {
-    expect(getUpcomingHolidayLinks(1, new Date('2027-01-01T10:00:00Z'))[0].label).toBe('מסיבות סילבסטר 2026/2027');
+    expect(getUpcomingHolidayLinks(1, new Date('2027-01-01T10:00:00Z'))[0].label).toBe('מסיבות סילבסטר 2027');
   });
 });
 

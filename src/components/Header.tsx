@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import NavLink from './NavLink';
 
-const NAV_ITEMS = [
+const NAV_ITEMS: { href: string; label: string; end?: boolean }[] = [
   { href: '/', label: 'עמוד הבית', end: true },
   { href: '/all-parties', label: 'כל המסיבות' },
   { href: '/party-discovery', label: 'חיפוש מסיבות' },
@@ -12,7 +12,15 @@ const NAV_ITEMS = [
   { href: '/about', label: 'עלינו' },
 ];
 
-const Header: React.FC = () => {
+interface HeaderProps {
+  /** Nearest holiday page, set by the layout only in the weeks before it. */
+  holidayLink?: { href: string; label: string };
+}
+
+const Header: React.FC<HeaderProps> = ({ holidayLink }) => {
+  const navItems: { href: string; label: string; end?: boolean }[] = holidayLink
+    ? [NAV_ITEMS[0], NAV_ITEMS[1], holidayLink, ...NAV_ITEMS.slice(2)]
+    : NAV_ITEMS;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -51,7 +59,7 @@ const Header: React.FC = () => {
         {/* Desktop navigation */}
         <nav className="hidden md:block" aria-label="ניווט ראשי">
           <ul className="flex items-center gap-8 text-[13px]">
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <li key={item.href}>
                 <NavLink
                   href={item.href}
@@ -110,7 +118,7 @@ const Header: React.FC = () => {
       >
         <nav className="px-10 pt-20" aria-label="ניווט ראשי">
           <ul className="flex flex-col gap-4">
-            {NAV_ITEMS.map((item, i) => (
+            {navItems.map((item, i) => (
               <li
                 key={item.href}
                 className={`transition-all duration-500 ease-apple ${isMenuOpen ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'}`}

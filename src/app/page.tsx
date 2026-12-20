@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import HomeLaunch, { HomeHoliday } from '@/components/home/HomeLaunch';
 import { BASE_URL, BRAND_LOGO_URL, SOCIAL_LINKS } from '@/data/constants';
 import { Party } from '@/data/types';
-import { filterPartiesInHolidayWindow, getHolidayYearLabel, getUpcomingHolidays, isHolidayApproaching } from '@/lib/holidays';
+import { filterPartiesInHolidayWindow, getHolidaySearchYear, getUpcomingHolidays, isHolidayApproaching } from '@/lib/holidays';
 import { isBuildPhase, withFetchBudget } from '@/lib/buildBudget';
 
 const HOLIDAY_BANNER_LEAD_DAYS = 30;
@@ -17,7 +17,7 @@ function getApproachingHolidays(parties: Party[]): HomeHoliday[] {
     .map(({ def, window }) => ({
       slug: def.slug,
       hebrewName: def.hebrewName,
-      yearLabel: getHolidayYearLabel(def, window),
+      yearLabel: String(getHolidaySearchYear(def, window)),
       parties: filterPartiesInHolidayWindow(parties, def),
     }))
     .filter((h, i) => i === 0 || h.parties.length >= MIN_PARTIES_FOR_SECOND_HOLIDAY)

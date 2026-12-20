@@ -25,7 +25,7 @@ import { eventMetaDescription, eventMetaTitle, eventSummary, googleCalendarUrl, 
 import { priceView, priceLabel, schemaPrice, COMING_SOON_LABEL, SALES_CLOSED_LABEL } from "@/lib/price";
 import { formatLongDate, formatTime } from "@/lib/nights";
 import { venueOf } from "@/components/home/homeData";
-import { HOLIDAYS, getHolidayWindow } from "@/lib/holidays";
+import { HOLIDAYS, getHolidaySearchYear, getHolidayWindow } from "@/lib/holidays";
 import { ARTISTS, matchesArtist } from '@/data/artists';
 import { findClubForParty } from '@/data/taxonomy';
 import { findSeriesForParty } from '@/data/series';
@@ -204,10 +204,28 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     tags: party.tags,
     locationName: party.location?.name,
   });
-  const backHref = backCitySlug ? `/cities/${backCitySlug}` : "/all-parties";
-  const backLabel = backCitySlug
-    ? `← עוד מסיבות ב${CITY_HEBREW_NAMES[backCitySlug] ?? ''}`.trim()
-    : "← חזרה למסיבות";
+  // A party on a holiday night (Sylvester) links back to that holiday's page
+  // instead: the top link and the breadcrumb make every one of its events
+  // vote for the page we want ranked, and a visitor whose party doesn't fit
+  // lands on the full list for that night rather than a generic city page.
+  const partyYmd = (party.date || '').slice(0, 10);
+  const activeHoliday = Object.values(HOLIDAYS).find((def) => {
+    try {
+      const w = getHolidayWindow(def);
+      return partyYmd >= w.start && partyYmd <= w.end;
+    } catch {
+      return false;
+    }
+  });
+  const holidayCrumb = activeHoliday
+    ? { href: `/${activeHoliday.slug}`, name: `מסיבות ${activeHoliday.hebrewName} ${getHolidaySearchYear(activeHoliday, getHolidayWindow(activeHoliday))}` }
+    : null;
+  const backHref = holidayCrumb ? holidayCrumb.href : backCitySlug ? `/cities/${backCitySlug}` : "/all-parties";
+  const backLabel = holidayCrumb
+    ? `← כל ${holidayCrumb.name}`
+    : backCitySlug
+      ? `← עוד מסיבות ב${CITY_HEBREW_NAMES[backCitySlug] ?? ''}`.trim()
+      : "← חזרה למסיבות";
   const audienceSlug = resolveAudienceSlug({ age: party.age, tags: party.tags });
   // The one WhatsApp share: Hebrew, to our own page (not GoOut), UTM-tagged so
   // shared visits show up in analytics.
@@ -270,7 +288,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     '@type': 'BreadcrumbList',
     'itemListElement': [
       { '@type': 'ListItem', 'position': 1, 'name': 'בית', 'item': { '@type': 'Thing', '@id': BASE_URL, 'name': 'בית' } },
-      { '@type': 'ListItem', 'position': 2, 'name': 'כל המסיבות', 'item': { '@type': 'Thing', '@id': `${BASE_URL}/all-parties`, 'name': 'כל המסיבות' } },
+      holidayCrumb
+        ? { '@type': 'ListItem', 'position': 2, 'name': holidayCrumb.name, 'item': { '@type': 'Thing', '@id': `${BASE_URL}${holidayCrumb.href}`, 'name': holidayCrumb.name } }
+        : { '@type': 'ListItem', 'position': 2, 'name': 'כל המסיבות', 'item': { '@type': 'Thing', '@id': `${BASE_URL}/all-parties`, 'name': 'כל המסיבות' } },
       { '@type': 'ListItem', 'position': 3, 'name': party.name },
     ],
   };
@@ -491,11 +511,6 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             };
             const citySlug = CITY_SLUG_MAP[party.location.name] || null;
             const genreSlug = MUSIC_GENRE_SLUG_MAP[party.musicType] || null;
-            const partyYmd = (party.date || '').slice(0, 10);
-            const activeHoliday = Object.values(HOLIDAYS).find((def) => {
-              const w = getHolidayWindow(def);
-              return partyYmd >= w.start && partyYmd <= w.end;
-            });
             const club = findClubForParty(party);
             const series = findSeriesForParty(party);
             if (!citySlug && !genreSlug && !audienceSlug && !activeHoliday && !club && !series) return null;

@@ -4,19 +4,24 @@ import HolidayPage, { HolidayFaq, HolidaySection } from '@/components/HolidayPag
 import * as api from '@/services/api';
 import { Party } from '@/data/types';
 import { BASE_URL } from '@/data/constants';
+import { isUnavailable } from '@/components/home/homeData';
 import { HOLIDAYS, getHolidayWindow, getHolidayYearLabel, filterPartiesInHolidayWindow, applyHolidayCuration } from '@/lib/holidays';
 
 export const revalidate = 60;
 
 const DEF = HOLIDAYS.sylvester;
 
+// GoOut venue names are free text: "Metzitzim Beach" or "Hilton Bayz" carry no city at all.
+const TLV_PLACE = /תל אביב|tel aviv|\btlv\b|מציצים|metzi?tzim|hilton/i;
 const isInTelAviv = (p: Party) =>
-  p.tags.some((t) => t.includes('תל אביב')) || /תל אביב|tel aviv/i.test(p.location.name);
-const OUTSIDE_TLV = /השרון|sharon|petah ?tikva|ירושלים|jerusalem|הרצליה|hertz?e?li[yj]?a|פתח תקווה|חיפה|haifa|אילת|eilat|נתניה|ראשון לציון|באר שבע|אשדוד/i;
+  p.tags.some((t) => t.includes('תל אביב')) || TLV_PLACE.test(p.location.name);
+const OUTSIDE_TLV = /השרון|sharon|petah ?tikva|ירושלים|jerusalem|הרצליה|hertz?e?li[yj]?a|פתח תקווה|חיפה|haifa|אילת|eilat|נתניה|ראשון לציון|rishon|באר שבע|אשדוד|עמק חפר|emek hefer|רשפון|rishpon|צומת כנות|חצר המלכה|רחובות|כפר סבא|רעננה|המרכז/i;
+// Off the page's lists and counts: sold out, or no sale open right now (GoOut "closed").
+const isOpen = (p: Party) => !isUnavailable(p);
 const OLDER_CROWD = /(^|\D)(2[1-9]|3\d)\s*\+|\+\s*(2[1-9]|3\d)(\D|$)/;
 
 function buildSections(parties: Party[], year: number): HolidaySection[] {
-  const open = parties.filter((p) => !p.soldOut);
+  const open = parties.filter(isOpen);
   return [
     {
       heading: `סילבסטר בתל אביב ${year + 1}: כל המסיבות בעיר`,
@@ -67,7 +72,7 @@ const listCheapest = (parties: Party[], max: number) =>
 
 /** Live facts in one paragraph. AI answers and snippets quote this kind of line, so every number is computed. */
 function buildSummary(parties: Party[], year: number): string {
-  const open = parties.filter((p) => !p.soldOut);
+  const open = parties.filter(isOpen);
   const tlv = open.filter(isInTelAviv).length;
   const free = open.filter(hasFreeAlcohol).length;
   const prices = open.filter(isPriced).map(priceOf);
@@ -162,7 +167,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { year } = window;
   // People search the year that comes in at midnight ("סילבסטר 2027"), so it leads.
   const name = `מסיבות סילבסטר ${year + 1}`;
-  const count = (await getData()).filter((p) => !p.soldOut).length;
+  const count = (await getData()).filter(isOpen).length;
   return {
     title: `${name} בתל אביב ובכל הארץ${count >= 5 ? ` (${count} מסיבות)` : ''}`,
     description: `כל מסיבות הסילבסטר של ליל 31.12.${year} במקום אחד, בתל אביב ובכל הארץ. אלכוהול חופשי, רוף-טופים ומועדונים, עם מחירים וכרטיסים מעודכנים.`,

@@ -13,6 +13,17 @@ import Footer from '../components/Footer';
 import CookieBanner from '../components/CookieBanner';
 import ScrollToTop from '../components/ScrollToTop';
 import PageCrossLinks from '../components/PageCrossLinks';
+import { getHolidaySearchYear, getUpcomingHolidays, isHolidayApproaching } from '@/lib/holidays';
+
+// The nearest holiday gets a nav item for the two weeks before it: the header is
+// on every page, so this is the strongest internal link the site can give it.
+// Computed here (server) so hebcal never reaches the client bundle.
+const HEADER_HOLIDAY_LEAD_DAYS = 14;
+function getHeaderHoliday(): { href: string; label: string } | undefined {
+  const next = getUpcomingHolidays()[0];
+  if (!next || !isHolidayApproaching(next.def, HEADER_HOLIDAY_LEAD_DAYS)) return undefined;
+  return { href: `/${next.def.slug}`, label: `${next.def.hebrewName} ${getHolidaySearchYear(next.def, next.window)}` };
+}
 
 // Site-wide face. Variable font: one file, all weights.
 const heebo = Heebo({
@@ -114,7 +125,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
           {/* Main Layout Structure */}
           <div className="min-h-screen flex flex-col relative z-10">
-            <Header />
+            <Header holidayLink={getHeaderHoliday()} />
 
             <main className="flex-grow pb-8">
               {/* Page Transition Wrapper */}

@@ -176,6 +176,15 @@ export function getHolidayYearLabel(def: HolidayDef, window: HolidayWindow): str
   return def.spansNewYear ? `${window.year}/${window.year + 1}` : String(window.year);
 }
 
+/**
+ * Year to put in a link or nav label: the year people search. For Sylvester
+ * that is the year that comes in at midnight ("מסיבות סילבסטר 2027"), the
+ * phrase /sylvester's title leads with, so every internal anchor repeats it.
+ */
+export function getHolidaySearchYear(def: HolidayDef, window: HolidayWindow): number {
+  return def.spansNewYear ? window.year + 1 : window.year;
+}
+
 /** Holidays from the soonest (or current) to the furthest, so a past one drops to the end by itself. */
 export function getUpcomingHolidays(now: Date = new Date()): { def: HolidayDef; window: HolidayWindow }[] {
   return Object.values(HOLIDAYS)
@@ -194,7 +203,7 @@ export function getUpcomingHolidayLinks(limit?: number, now: Date = new Date()):
   return getUpcomingHolidays(now)
     .slice(0, limit)
     .map(({ def, window }) => ({
-      label: `מסיבות ${def.hebrewName} ${getHolidayYearLabel(def, window)}`,
+      label: `מסיבות ${def.hebrewName} ${getHolidaySearchYear(def, window)}`,
       href: `/${def.slug}`,
     }));
 }

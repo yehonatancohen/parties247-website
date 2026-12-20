@@ -207,6 +207,7 @@ export function buildExploreLinks(ctx: ExploreContext): ExploreGroup[] {
     groups.push({ heading: "לפי עיר", links: CORE_CITIES });
     groups.push({ heading: "לפי סגנון מוזיקה", links: CORE_GENRES });
     groups.push({ heading: "עוד קהלים", links: [{ label: "מסיבות 18 פלוס בתל אביב", href: "/parties/18-plus-parties-tel-aviv" }] });
+    groups.push({ heading: "מדריכים וחגים", links: [...GUIDES_DEFAULT, ...getHolidayLinks()] });
   }
 
   // never return an empty group

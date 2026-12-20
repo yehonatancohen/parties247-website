@@ -6,6 +6,25 @@ import { getCarousels, getParties } from "@/services/api";
 import { BASE_URL } from "@/data/constants";
 import { getIsraelDateString } from "@/lib/dates";
 import { DayKey, dayRange, isDayKey, isOnDayRange } from "@/lib/dayPages";
+import Link from "next/link";
+import { getHolidaySearchYear, getUpcomingHolidays, isHolidayApproaching } from "@/lib/holidays";
+
+/**
+ * The nearest holiday, in the two weeks before it, as a link above the list.
+ * `inRange` says the holiday night itself falls in this page's days (Sylvester
+ * on 31.12 is a Thursday, so "/day/thursday" that week *is* Sylvester).
+ */
+function getHolidayCallout(range: [string, string]) {
+  const next = getUpcomingHolidays()[0];
+  if (!next || !isHolidayApproaching(next.def, 14)) return null;
+  const { def, window } = next;
+  return {
+    href: `/${def.slug}`,
+    name: def.hebrewName,
+    label: `מסיבות ${def.hebrewName} ${getHolidaySearchYear(def, window)}`,
+    inRange: window.start <= range[1] && window.end >= range[0],
+  };
+}
 
 export const revalidate = 300;
 
@@ -126,10 +145,20 @@ export default async function DayPartiesPage({
     ],
   };
 
+  const holiday = getHolidayCallout(range);
+
   return (
     <div className="space-y-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
+      {holiday && (
+        <p className="mx-4 mt-6 max-w-[860px] rounded-[20px] bg-tile px-5 py-4 text-[15px] text-ink-2 md:mx-auto">
+          {holiday.inRange ? `ליל ה${holiday.name} נופל בימים האלה. ` : 'בקרוב: '}
+          <Link href={holiday.href} className="font-semibold text-link underline-offset-4 hover:underline">
+            כל {holiday.label} במקום אחד ←
+          </Link>
+        </p>
+      )}
       <PartyGrid
         parties={filteredParties}
         hotPartyIds={Array.from(new Set(hotPartyIds || []))}
