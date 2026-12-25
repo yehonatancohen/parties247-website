@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOLIDAYS, applyHolidayCuration, filterPartiesInHolidayWindow, getHolidayWindow, getUpcomingHolidayLinks, isHolidayApproaching } from './holidays';
+import { HOLIDAYS, applyHolidayCuration, filterPartiesInHolidayWindow, getHebcalDateInWindow, getHolidayWindow, getUpcomingHolidayLinks, isHolidayApproaching } from './holidays';
 import { Party } from '@/data/types';
 
 // These run under whatever TZ the test process starts with. package.json's
@@ -42,8 +42,15 @@ describe('getHolidayWindow', () => {
   it('excludes "Purim Katan" (Adar Aleph, leap years) and only matches real Purim', () => {
     const now = new Date('2026-09-16T10:00:00Z');
     const w = getHolidayWindow(HOLIDAYS.purim, now);
-    // Purim 2027 falls 2027-03-23 (Erev Purim 2027-03-22); window has leadDays=2, trailDays=1.
-    expect(w).toEqual({ start: '2027-03-20', end: '2027-03-24', year: 2027 });
+    // Purim 2027 falls 2027-03-23 (Erev Purim 2027-03-22); the window runs 4 days each way.
+    expect(w).toEqual({ start: '2027-03-18', end: '2027-03-27', year: 2027 });
+  });
+});
+
+describe('getHebcalDateInWindow', () => {
+  it('finds the Purim days of the window year', () => {
+    const w = getHolidayWindow(HOLIDAYS.purim, new Date('2026-12-25T10:00:00Z'));
+    expect(['Erev Purim', 'Purim', 'Shushan Purim'].map((d) => getHebcalDateInWindow(w, d))).toEqual(['2027-03-22', '2027-03-23', '2027-03-24']);
   });
 });
 
@@ -101,6 +108,19 @@ describe('filterPartiesInHolidayWindow', () => {
     ];
     const result = filterPartiesInHolidayWindow(parties, HOLIDAYS.sukkot, new Date('2026-09-16T10:00:00Z'));
     expect(result.map((p) => p.id)).toEqual(['erev', 'cholHamoed-late', 'lastDay']);
+  });
+
+  it('Purim: outside the core days only parties named or tagged Purim are kept', () => {
+    const parties = [
+      { ...mkParty('tagged', '2027-03-18T23:00:00'), tags: ['פורים'] },
+      mkParty('weekly line', '2027-03-19T23:00:00'),
+      mkParty('costume night', '2027-03-22T23:00:00'),
+      mkParty('other event', '2027-03-25T23:00:00'),
+      mkParty('PURIM EVE', '2027-03-27T23:00:00'),
+      mkParty('Purim late', '2027-03-28T23:00:00'),
+    ];
+    const result = filterPartiesInHolidayWindow(parties, HOLIDAYS.purim, new Date('2026-12-25T10:00:00Z'));
+    expect(result.map((p) => p.id)).toEqual(['tagged', 'costume night', 'PURIM EVE']);
   });
 });
 

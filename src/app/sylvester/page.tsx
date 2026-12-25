@@ -4,7 +4,7 @@ import HolidayPage, { HolidayFaq, HolidaySection } from '@/components/HolidayPag
 import * as api from '@/services/api';
 import { Party } from '@/data/types';
 import { BASE_URL } from '@/data/constants';
-import { isUnavailable } from '@/components/home/homeData';
+import { OLDER_CROWD, hasFreeAlcohol, isOpen, isPriced, listCheapest, priceOf } from '@/lib/holidayFacts';
 import { HOLIDAYS, getHolidayWindow, getHolidayYearLabel, filterPartiesInHolidayWindow, applyHolidayCuration } from '@/lib/holidays';
 
 export const revalidate = 60;
@@ -16,9 +16,6 @@ const TLV_PLACE = /תל אביב|tel aviv|\btlv\b|מציצים|metzi?tzim|hilton
 const isInTelAviv = (p: Party) =>
   p.tags.some((t) => t.includes('תל אביב')) || TLV_PLACE.test(p.location.name);
 const OUTSIDE_TLV = /השרון|sharon|petah ?tikva|ירושלים|jerusalem|הרצליה|hertz?e?li[yj]?a|פתח תקווה|חיפה|haifa|אילת|eilat|נתניה|ראשון לציון|rishon|באר שבע|אשדוד|עמק חפר|emek hefer|רשפון|rishpon|צומת כנות|חצר המלכה|רחובות|כפר סבא|רעננה|המרכז/i;
-// Off the page's lists and counts: sold out, or no sale open right now (GoOut "closed").
-const isOpen = (p: Party) => !isUnavailable(p);
-const OLDER_CROWD = /(^|\D)(2[1-9]|3\d)\s*\+|\+\s*(2[1-9]|3\d)(\D|$)/;
 
 function buildSections(parties: Party[], year: number): HolidaySection[] {
   const open = parties.filter(isOpen);
@@ -53,22 +50,6 @@ function buildSections(parties: Party[], year: number): HolidaySection[] {
     },
   ];
 }
-
-const hasFreeAlcohol = (p: Party) => p.tags.some((t) => t.includes('אלכוהול חופשי'));
-
-// Only tiers actually on sale: a "coming soon" event can carry a placeholder price.
-const isPriced = (p: Party) =>
-  !p.soldOut && p.priceInfo?.salesState === 'on_sale' && (p.ticketPrice ?? 0) > 0;
-const priceOf = (p: Party) => Math.round(p.ticketPrice as number);
-
-/** "X (77 ₪), Y (78 ₪)" for the cheapest parties, emoji stripped from promoter titles. */
-const listCheapest = (parties: Party[], max: number) =>
-  parties
-    .filter(isPriced)
-    .sort((a, b) => priceOf(a) - priceOf(b))
-    .slice(0, max)
-    .map((p) => `${p.name.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').trim()} (${priceOf(p)} ₪)`)
-    .join(', ');
 
 /** Live facts in one paragraph. AI answers and snippets quote this kind of line, so every number is computed. */
 function buildSummary(parties: Party[], year: number): string {

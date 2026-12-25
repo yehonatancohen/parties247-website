@@ -11,6 +11,7 @@ import ExploreMoreLinks from '@/components/ExploreMoreLinks';
 import { Party } from '@/data/types';
 import { BASE_URL } from '@/data/constants';
 import { buildEventJsonLd } from '@/lib/eventSchema';
+import { formatDayShort, formatTime } from '@/lib/nights';
 import { HolidayDef, HolidayWindow, getHolidayYearLabel } from '@/lib/holidays';
 
 export interface HolidayFaq {
@@ -47,6 +48,8 @@ interface HolidayPageProps {
   comparison?: HolidayComparisonConfig;
   /** One or two plain sentences with the live facts (count, prices, hours), shown above the grid. */
   summary?: string;
+  /** Holidays spread over several nights: show each party's date in the table and section lists. */
+  showDates?: boolean;
   /** Optional full-bleed hero background image (e.g. `/purim-hero.png`). */
   heroImage?: string;
 }
@@ -70,6 +73,7 @@ export default function HolidayPage({
   sections = [],
   comparison,
   summary,
+  showDates = false,
   heroImage,
 }: HolidayPageProps) {
   const yearLabel = getHolidayYearLabel(def, window);
@@ -208,7 +212,7 @@ export default function HolidayPage({
                 </p>
               )}
             </div>
-            <PartyComparisonTable parties={parties} caption={comparison.heading} />
+            <PartyComparisonTable parties={parties} caption={comparison.heading} showDate={showDates} />
             {comparison.footerLinks && comparison.footerLinks.length > 0 && (
               <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[15px]">
                 {comparison.footerLinks.map((link) => (
@@ -246,7 +250,12 @@ export default function HolidayPage({
                   <li key={party.id} className="border-b border-hairline">
                     <Link href={`/event/${party.slug}`} className="group block py-3">
                       <span className="block text-[17px] font-medium text-ink transition-colors group-hover:text-link">{party.name}</span>
-                      {party.location.name && party.location.name !== 'ישראל' && (
+                      {showDates && (
+                        <span className="mt-0.5 block text-[14px] tabular-nums text-ink-2">
+                          {formatDayShort(party.date)} · {formatTime(party.date)}
+                        </span>
+                      )}
+                      {party.location.name && !/^(ישראל|isra[eë]l)$/i.test(party.location.name) && (
                         <span className="mt-0.5 block text-[14px] text-ink-3">{party.location.name}</span>
                       )}
                     </Link>

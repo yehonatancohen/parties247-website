@@ -602,7 +602,7 @@ export const timeIntents: TaxonomyConfig[] = [
     ogImage: 'https://images.unsplash.com/photo-1475727993574-db0e2dd5683c?auto=format&fit=crop&w=1200&q=80',
     relatedPaths: [
       { label: 'שישי', path: '/מתי/שישי' },
-      { label: 'חגים', path: '/מתי/חגים/פורים' },
+      { label: 'מסיבות פורים', path: '/purim' },
     ],
   },
   {
@@ -745,7 +745,7 @@ export const holidayIntents: TaxonomyConfig[] = [
     ogImage: 'https://images.unsplash.com/photo-1521335629791-ce4aec67dd47?auto=format&fit=crop&w=1200&q=80',
     relatedPaths: [
       { label: 'ראש השנה', path: '/מתי/חגים/ראש-השנה' },
-      { label: 'חג פורים', path: '/מתי/חגים/פורים' },
+      { label: 'מסיבות פורים', path: '/purim' },
       { label: 'מסיבות משפחתיות', path: '/קהל/מסיבות-נוער' },
     ],
   },

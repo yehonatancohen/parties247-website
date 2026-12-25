@@ -25,7 +25,7 @@ import { eventMetaDescription, eventMetaTitle, eventSummary, googleCalendarUrl, 
 import { priceView, priceLabel, schemaPrice, COMING_SOON_LABEL, SALES_CLOSED_LABEL } from "@/lib/price";
 import { formatLongDate, formatTime } from "@/lib/nights";
 import { venueOf } from "@/components/home/homeData";
-import { HOLIDAYS, getHolidaySearchYear, getHolidayWindow } from "@/lib/holidays";
+import { HOLIDAYS, getHolidaySearchYear, getHolidayWindow, isPartyInHoliday } from "@/lib/holidays";
 import { ARTISTS, matchesArtist } from '@/data/artists';
 import { findClubForParty } from '@/data/taxonomy';
 import { findSeriesForParty } from '@/data/series';
@@ -208,11 +208,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   // instead: the top link and the breadcrumb make every one of its events
   // vote for the page we want ranked, and a visitor whose party doesn't fit
   // lands on the full list for that night rather than a generic city page.
-  const partyYmd = (party.date || '').slice(0, 10);
   const activeHoliday = Object.values(HOLIDAYS).find((def) => {
     try {
-      const w = getHolidayWindow(def);
-      return partyYmd >= w.start && partyYmd <= w.end;
+      return isPartyInHoliday(party, def, getHolidayWindow(def));
     } catch {
       return false;
     }

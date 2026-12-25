@@ -59,6 +59,12 @@ const nextConfig = {
         destination: '/sylvester',
         permanent: true,
       },
+      // Old taxonomy URL that rendered a generic noindex page.
+      {
+        source: encodeURI('/מתי/חגים/פורים'),
+        destination: '/purim',
+        permanent: true,
+      },
       // Merged 2026-12-14: both pages ranked ~7-12 for the same Sylvester queries.
       // Halloween reached the top 3 with a single page, so Sylvester gets one too.
       {

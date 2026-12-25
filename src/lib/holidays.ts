@@ -29,6 +29,12 @@ export interface HolidayDef {
   leadDays: number;
   /** Extra days to include after the holiday's last day. */
   trailDays: number;
+  /**
+   * For a window wide enough to include ordinary weekends: outside the core
+   * days only parties named or tagged with `match` belong to the holiday, so
+   * the regular weekly lines of those nights stay off its page.
+   */
+  themed?: { match: RegExp; coreLeadDays: number; coreTrailDays: number };
   /** The night crosses into the next civil year, so people search for it under both years. */
   spansNewYear?: boolean;
 }
@@ -75,8 +81,11 @@ export const HOLIDAYS: Record<string, HolidayDef> = {
     source: 'hebcal',
     hebcalStartDesc: 'Erev Purim',
     hebcalEndDesc: 'Purim',
-    leadDays: 2,
-    trailDays: 1,
+    // Purim often falls midweek and most of its parties move to the weekends
+    // around it (2027: Mon-Wed 22-24.3, but Thu 25.3 is the busiest night).
+    leadDays: 4,
+    trailDays: 4,
+    themed: { match: /פורים|purim/i, coreLeadDays: 2, coreTrailDays: 1 },
   },
   'yom-haatzmaut': {
     slug: 'yom-haatzmaut',
@@ -216,14 +225,29 @@ export function isHolidayApproaching(def: HolidayDef, daysBefore: number, now: D
   return todayYmd >= threshold && todayYmd <= window.end;
 }
 
-/** Filters parties to those whose Israel-local date falls inside the holiday window. */
+/** Date (`YYYY-MM-DD`) of a hebcal event in the same Hebrew year as the window, e.g. 'Shushan Purim'. */
+export function getHebcalDateInWindow(window: HolidayWindow, desc: string): string | undefined {
+  const [y, m, d] = window.start.split('-').map(Number);
+  return findHebcalDateYmd(new HDate(new Date(Date.UTC(y, m - 1, d, 12))).getFullYear(), desc);
+}
+
+/** Whether a party belongs to a holiday: date in the window, and themed when outside the core days. */
+export function isPartyInHoliday(party: Pick<Party, 'date' | 'name' | 'tags'>, def: HolidayDef, window: HolidayWindow): boolean {
+  const day = (party.date || '').slice(0, 10);
+  if (day < window.start || day > window.end) return false;
+  if (!def.themed) return true;
+  const { match, coreLeadDays, coreTrailDays } = def.themed;
+  const coreStart = shiftYmd(window.start, def.leadDays - coreLeadDays);
+  const coreEnd = shiftYmd(window.end, coreTrailDays - def.trailDays);
+  if (day >= coreStart && day <= coreEnd) return true;
+  return match.test(party.name || '') || (party.tags ?? []).some((t) => match.test(t));
+}
+
+/** Filters parties to those that belong to the holiday (see `isPartyInHoliday`), by date. */
 export function filterPartiesInHolidayWindow(parties: Party[], def: HolidayDef, now: Date = new Date()): Party[] {
   const window = getHolidayWindow(def, now);
   return parties
-    .filter((p) => {
-      const partyYmd = (p.date || '').slice(0, 10);
-      return partyYmd >= window.start && partyYmd <= window.end;
-    })
+    .filter((p) => isPartyInHoliday(p, def, window))
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 
