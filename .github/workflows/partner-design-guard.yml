@@ -1,0 +1,43 @@
+# Flags pull requests from forks that touch anything beyond design.
+# pull_request_target runs the version of this file on main, so a PR can't edit its own check.
+# It never checks out or runs the PR's code: keep it that way.
+name: Partner design guard
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  guard:
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check changed files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$REPO/pulls/$PR/files" > files.json
+
+          allowed='^(src/components/.+\.tsx|src/components/home/heroFont\.ts|src/styles/.+|tailwind\.config\.cjs|src/app/(.+/)?loading\.tsx|public/design/.+\.(png|jpe?g|webp|avif)|DESIGN\.md)$'
+          protected='^src/components/(PurchaseButton|DiscountCodeReveal|FlyerToPurchaseLink|RedirectOverlay|CookieBanner|JsonLd|SeoManager|AnalyticsTracker|PartyViewTracker)\.tsx$'
+          sensitive='^[+-].*(href|onClick|track[A-Z]|[Cc]oupon|COUPON|[Rr]eferral|REFERRAL|<script|dangerouslySetInnerHTML|fetch\(|https?://)'
+
+          jq -r '.[] | .filename, (.previous_filename // empty)' files.json | sort -u > names.txt
+          { grep -vE "$allowed" names.txt || true; grep -E "$protected" names.txt || true; } | sort -u > blocked.txt
+          jq -r '.[] | .filename as $f | (.patch // "") | split("\n")[] | "\($f)\t\(.)"' files.json \
+            | awk -F'\t' -v re="$sensitive" '{l=substr($0,length($1)+2)} l ~ re {print $1": "l}' > review.txt || true
+
+          {
+            if [ -s blocked.txt ]; then echo "## Outside the design area"; sed 's/^/    /' blocked.txt; echo; fi
+            if [ -s review.txt ]; then echo "## Lines to read closely (links, tracking, scripts)"; sed 's/^/    /' review.txt; fi
+            if [ ! -s blocked.txt ] && [ ! -s review.txt ]; then echo "Design files only."; fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+          if [ -s review.txt ]; then echo "::warning::Some changed lines touch links, tracking or scripts. See the summary."; fi
+          if [ -s blocked.txt ]; then echo "::error::This PR changes files outside the design area."; exit 1; fi
