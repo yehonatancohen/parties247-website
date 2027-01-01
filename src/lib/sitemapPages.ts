@@ -72,6 +72,7 @@ const evergreenPaths = [
   '/club/panda-tlv',
   '/club/john-doe',
   '/club/cappella',
+  '/club/haoman-17-tel-aviv',
 ];
 
 export async function loadEventSitemaps(): Promise<EventSitemaps> {

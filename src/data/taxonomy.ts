@@ -1183,6 +1183,35 @@ const englishFriendlyTaxonomies: TaxonomyConfig[] = [
   },
   {
     type: 'club',
+    slug: 'haoman-17-tel-aviv',
+    path: '/club/haoman-17-tel-aviv',
+    label: 'האומן 17 תל אביב',
+    title: 'האומן 17 תל אביב – מסיבות קרובות וכרטיסים',
+    description: 'כל המסיבות הקרובות בהאומן 17 תל אביב, ברחוב אברבנאל: תאריכים, שעות, גיל כניסה ומחירי כרטיסים. הרשימה מתעדכנת כל יום.',
+    intro:
+      'כל מה שקורה בהאומן 17 תל אביב במקום אחד: לילות אלקטרוניים, מסיבות חג והופעות מיוחדות ברחוב אברבנאל.',
+    body:
+      'האומן 17 תל אביב (Haoman 17) נמצא ברחוב אברבנאל, בדרום העיר. אם הגעתם לכאן אחרי שראיתם את השם האומן 17 בכרטיס או בסטורי, שימו לב לעיר: העמוד הזה הוא רק על המועדון בתל אביב.\n\nאין כאן ליין אחד קבוע שחוזר כל שבוע. בלילה אחד יש סט ארוך של דיג׳יי אחד, ובלילה אחר פסטיבל, מסיבת מיינסטרים לחג או מופע. לכן כדאי לבדוק מה קורה בתאריך שלכם ולא להסתמך על מה שהיה בפעם הקודמת.\n\nברשימה למעלה מופיעים האירועים הקרובים. בעמוד של כל מסיבה תמצאו את השעה, גיל הכניסה והכרטיס הזול שנמכר כרגע. הכרטיסים נמכרים בסבבים, ולכן המחיר יכול לעלות ככל שמתקרבים לתאריך.',
+    faq: [
+      { question: 'איפה נמצא האומן 17 תל אביב?', answer: 'ברחוב אברבנאל בדרום תל אביב. הכתובת של כל אירוע מופיעה בעמוד שלו.' },
+      { question: 'מה גיל הכניסה להאומן 17 תל אביב?', answer: 'ברוב האירועים הכניסה היא מגיל 18, אבל ההפקה של כל ערב קובעת. הגיל המדויק כתוב בעמוד האירוע.' },
+      { question: 'איזו מוזיקה יש בהאומן 17 תל אביב?', answer: 'זה משתנה מערב לערב: מוזיקה אלקטרונית, מיינסטרים בחגים ולפעמים גם מופעים. הפרטים מופיעים בעמוד של כל אירוע.' },
+      { question: 'איך קונים כרטיסים להאומן 17 תל אביב?', answer: 'בוחרים מסיבה מהרשימה, ומעמוד האירוע ממשיכים לרכישה באתר GO-OUT.' },
+    ],
+    breadcrumbs: [
+      { label: 'בית', path: '/' },
+      { label: 'חיפוש מסיבות', path: '/party-discovery' },
+      { label: 'האומן 17 תל אביב' },
+    ],
+    relatedPaths: [
+      { label: 'מסיבות תל אביב', path: '/cities/tel-aviv' },
+      { label: 'Gagarin', path: '/club/gagarin' },
+      { label: 'Moon Child', path: '/club/moon-child' },
+      { label: 'האומן 17 ירושלים', path: '/club/haoman-17' },
+    ],
+  },
+  {
+    type: 'club',
     slug: 'haoman-17',
     path: '/club/haoman-17',
     label: 'הועמן 17 ירושלים',
@@ -1207,6 +1236,7 @@ const englishFriendlyTaxonomies: TaxonomyConfig[] = [
     ],
     ogImage: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80',
     relatedPaths: [
+      { label: 'האומן 17 תל אביב', path: '/club/haoman-17-tel-aviv' },
       { label: 'מסיבות טכנו', path: '/genre/techno-music' },
       { label: 'מסיבות ירושלים', path: '/ערים/ירושלים' },
       { label: 'מסיבות 25+', path: '/קהל/25-פלוס' },
@@ -1794,7 +1824,8 @@ const clubMappings: Record<string, string[]> = {
   'jimmy-who': ['jimmy', 'jimmy who', 'ג׳ימי', 'גימי', 'ג׳ימי הו'],
   gagarin: ['gagarin', 'גגרין', 'גאגארין', 'גגרין קלאב'],
   'moon-child': ['moon child', 'moonchild', 'moon-child', 'מון צ׳יילד', 'מון ציילד', "מון צ'ילד", 'מון צ׳ילד', 'port tlv', 'האנגר 23'],
-  'haoman-17': ['haoman', 'הועמן', 'הועמן 17', 'haoman 17', 'ha-oman'],
+  'haoman-17': ['haoman', 'הועמן', 'האומן 17', 'haoman 17', 'ha-oman'],
+  'haoman-17-tel-aviv': ['haoman', 'הועמן', 'האומן 17', 'haoman 17', 'ha-oman'],
   'kuli-alma': ['kuli alma', 'קולי אלמה', 'קולי', 'kuli'],
   'anna-loulou': ['anna loulou', 'אנה לולו', 'anna-loulou', 'אנא לולו'],
   bahia: ['bahia', 'בהיה', 'bahia beach', 'בהיה הרצליה'],
@@ -1806,9 +1837,26 @@ const clubMappings: Record<string, string[]> = {
   cappella: ['cappella', 'קפלה תל אביב', 'מועדון הקפלה', 'הארבעה 28'],
 };
 
+const TEL_AVIV_NAMES = ['תל אביב', 'תל-אביב', 'tel aviv', 'tel-aviv'];
+
+/** Two venues, one name: the city in the party's name or location says which page it belongs to. */
+const clubCityRules: Record<string, (haystack: string) => boolean> = {
+  'haoman-17': (haystack) => !TEL_AVIV_NAMES.some((city) => haystack.includes(city)),
+  'haoman-17-tel-aviv': (haystack) => TEL_AVIV_NAMES.some((city) => haystack.includes(city)),
+};
+
+const clubHaystack = (party: Pick<Party, 'name' | 'location'>) =>
+  `${party.location?.name || ''} ${party.name || ''}`.toLowerCase();
+
 const filterByClub = (parties: Party[], slug: string) => {
   const aliases = clubMappings[slug] || [slug];
+  const cityRule = clubCityRules[slug];
   return parties.filter((party) => {
+    if (cityRule) {
+      // Name and venue only: a description that mentions Haoman 17 doesn't put the party there.
+      const haystack = clubHaystack(party);
+      return cityRule(haystack) && aliases.some((alias) => haystack.includes(alias.toLowerCase()));
+    }
     const partyName = (party.name || '').toLowerCase();
     const locationName = (party.location?.name || '').toLowerCase();
     const description = (party.description || '').toLowerCase();
@@ -1819,21 +1867,16 @@ const filterByClub = (parties: Party[], slug: string) => {
   });
 };
 
-/** Venues that share a club's name but sit in another city, so the club page is the wrong one. */
-const clubExcludedCities: Record<string, string[]> = {
-  'haoman-17': ['תל אביב', 'תל-אביב', 'tel aviv'], // the page is about Haoman 17 Jerusalem
-};
-
 /**
  * The `/club/<slug>` page for the venue a party is at, if we have one. Matches on the
  * venue or party name only, not the description (which `filterByClub` also reads):
  * descriptions mention other venues in passing, and a wrong venue link is worse than none.
  */
 export const findClubForParty = (party: Pick<Party, 'name' | 'location'>): TaxonomyConfig | undefined => {
-  const haystack = `${party.location?.name || ''} ${party.name || ''}`.toLowerCase();
+  const haystack = clubHaystack(party);
   return englishFriendlyTaxonomies.find((config) =>
     config.type === 'club' &&
-    !clubExcludedCities[config.slug]?.some((city) => haystack.includes(city)) &&
+    (clubCityRules[config.slug]?.(haystack) ?? true) &&
     (clubMappings[config.slug] || [config.slug]).some((alias) => haystack.includes(alias.toLowerCase()))
   );
 };
