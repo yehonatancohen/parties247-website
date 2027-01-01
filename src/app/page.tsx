@@ -8,12 +8,12 @@ import { isBuildPhase, withFetchBudget } from '@/lib/buildBudget';
 const HOLIDAY_BANNER_LEAD_DAYS = 30;
 
 // Computed server-side so hebcal never ships to the client bundle. Only
-// holidays within the lead window show: the nearest one, plus the one after it
+// holidays within the lead window (or their longer nav lead time) show: the nearest one, plus the one after it
 // once it has enough parties to sell early (Sylvester while Hanukkah is on).
 const MIN_PARTIES_FOR_SECOND_HOLIDAY = 3;
 function getApproachingHolidays(parties: Party[]): HomeHoliday[] {
   return getUpcomingHolidays()
-    .filter(({ def }) => isHolidayApproaching(def, HOLIDAY_BANNER_LEAD_DAYS))
+    .filter(({ def }) => isHolidayApproaching(def, Math.max(HOLIDAY_BANNER_LEAD_DAYS, def.navLeadDays ?? 0)))
     .map(({ def, window }) => ({
       slug: def.slug,
       hebrewName: def.hebrewName,

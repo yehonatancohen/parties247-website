@@ -235,10 +235,16 @@ export function isHolidayApproaching(def: HolidayDef, daysBefore: number, now: D
   return todayYmd >= threshold && todayYmd <= window.end;
 }
 
-/** The nearest holiday's header link, once it is within its nav lead time. */
-export function getNavHoliday(now: Date = new Date()): { href: string; label: string } | undefined {
+/** The nearest holiday, once it is within its nav lead time: the one the whole site points at. */
+export function getNearHoliday(now: Date = new Date()): { def: HolidayDef; window: HolidayWindow } | undefined {
   const next = getUpcomingHolidays(now)[0];
-  if (!next || !isHolidayApproaching(next.def, next.def.navLeadDays ?? DEFAULT_NAV_LEAD_DAYS, now)) return undefined;
+  return next && isHolidayApproaching(next.def, next.def.navLeadDays ?? DEFAULT_NAV_LEAD_DAYS, now) ? next : undefined;
+}
+
+/** Its header link. */
+export function getNavHoliday(now: Date = new Date()): { href: string; label: string } | undefined {
+  const next = getNearHoliday(now);
+  if (!next) return undefined;
   return { href: `/${next.def.slug}`, label: `${next.def.hebrewName} ${getHolidaySearchYear(next.def, next.window)}` };
 }
 

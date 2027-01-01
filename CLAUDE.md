@@ -69,6 +69,14 @@ verification of SEO output: `curl -s localhost:3000/event/<slug> | grep -o '"sta
 - Event/archive meta title, description, our own summary line, Google Calendar link and share URL come
   from `lib/eventMeta.ts`; promoter group invites/contact links are stripped by `lib/partyDescription.ts`.
   `htmlLimitedBots: /.*/` in `next.config.mjs` keeps metadata in `<head>` for every client.
+- `PartyGrid` paginates only when it gets `basePath`, the route that really serves `/<page>`.
+  Without it every party is shown. Never default it: "next" used to send visitors to `/all-parties`.
+- Holiday pages with several nights use `HolidayBoard` (`lib/holidayBoard.ts`): night filter via radio
+  inputs and `:has()`, no JavaScript, every card stays in the HTML.
+- Coupon shown to a buyer: `couponFor(party)` in `data/constants.ts` (the party's own `couponCode`, else the
+  account1 code). Ordering must keep using `isCouponEligible`.
+- Never hardcode a holiday in header, footer or cross-links: they follow the calendar through
+  `lib/holidays.ts` / `lib/internalLinks.ts`. Those import hebcal, so don't import them in client components.
 - Party order: backend `rankScore` (0-100 = our ₪ per ticket x buy likelihood, from
   `promo.rank_parties`; the owner sets per-party commission in the admin's `/ranking`) via
   `sortRankedWithinNight` / `byRank` in `components/home/homeData.ts` — within a night only,

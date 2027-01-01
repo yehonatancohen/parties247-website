@@ -10,7 +10,7 @@ import { heroFont } from './heroFont';
 import LaunchPartyCard from './LaunchPartyCard';
 import NightPicker, { NightPanel } from './NightPicker';
 import ShelfRow from './ShelfRow';
-import { buildShelves, byAccount, byRank, isUnavailable, sortForDisplay, sortRankedWithinNight } from './homeData';
+import { buildShelves, byAccount, byRank, isUnavailable, pickFlyers, sortForDisplay, sortRankedWithinNight } from './homeData';
 
 export interface HomeHoliday {
   slug: string;
@@ -118,7 +118,7 @@ export default function HomeLaunch({ parties, carousels, holidays }: HomeLaunchP
   ].filter((t) => t.parties.length >= 3);
 
   // Each tile shows flyers no earlier tile already used, so the fans don't repeat.
-  const holidayFlyers = holidays.map((h) => sortForDisplay(h.parties).filter((p) => !p.soldOut && p.imageUrl));
+  const holidayFlyers = holidays.map((h) => pickFlyers(h.parties, 5));
   const usedOnTiles = new Set(holidayFlyers.flatMap((flyers) => flyers.slice(0, 5).map((p) => p.id)));
   const tileFans = tiles.map((tile) => {
     const fresh = tile.parties.filter((p) => !usedOnTiles.has(p.id));

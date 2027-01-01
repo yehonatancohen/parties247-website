@@ -5,7 +5,7 @@ import { Party } from '@/data/types';
 import { isTeenAge } from '@/lib/age';
 import { hasFreeAlcohol, isOpen } from '@/lib/holidayFacts';
 import { formatDayShort, nightOf } from '@/lib/nights';
-import { HOLIDAYS, applyHolidayCuration, filterPartiesInHolidayWindow } from '@/lib/holidays';
+import { HOLIDAYS, HolidayWindow, applyHolidayCuration, filterPartiesInHolidayWindow, getHebcalDateInWindow } from '@/lib/holidays';
 
 export const PURIM = HOLIDAYS.purim;
 
@@ -38,11 +38,24 @@ export function busiestNights(parties: Party[]): { night: string; count: number 
     .sort((a, b) => b.count - a.count || a.night.localeCompare(b.night));
 }
 
+/** Night headings on the board. Evenings: the holiday starts the evening before its date. */
+export function purimNightNames(window: HolidayWindow): Record<string, string> {
+  const erev = getHebcalDateInWindow(window, 'Erev Purim');
+  const purim = getHebcalDateInWindow(window, 'Purim');
+  return {
+    ...(erev && { [erev]: 'ערב פורים' }),
+    ...(purim && { [purim]: 'פורים, וערב שושן פורים בירושלים' }),
+  };
+}
+
 // Cached per request, so the live count in a title costs no extra fetch.
-export const getPurimParties = cache(async (): Promise<Party[]> => {
+export const getPurimData = cache(async (): Promise<{ parties: Party[]; pinnedIds: string[] }> => {
   try {
     const [allParties, curation] = await Promise.all([api.getParties(), api.getHolidayCuration(PURIM.slug)]);
-    return applyHolidayCuration(filterPartiesInHolidayWindow(allParties, PURIM), allParties, curation);
+    return {
+      parties: applyHolidayCuration(filterPartiesInHolidayWindow(allParties, PURIM), allParties, curation),
+      pinnedIds: curation?.partyIds ?? [],
+    };
   } catch (error) {
     console.error('Failed to fetch Purim data:', error);
     // Rethrow: during ISR regeneration an error keeps the last good page cached
@@ -50,3 +63,5 @@ export const getPurimParties = cache(async (): Promise<Party[]> => {
     throw error;
   }
 });
+
+export const getPurimParties = async (): Promise<Party[]> => (await getPurimData()).parties;

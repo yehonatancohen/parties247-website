@@ -155,8 +155,9 @@ export const PARTY_SERIES: PartySeriesConfig[] = [
       { label: 'מסיבות מוצ״ש ושבת', href: '/saturday-parties' },
     ],
     citySlug: 'tel-aviv',
+    // Word order varies: "PURIM EVE X THURSDAY JIMMYwHO", "JIMMY WHO | FRIDAY MAINSTREAM".
     matches: (p) =>
-      /jimmy\s*who.*(mainstream|hanukkah|christmas|hag hamolad)/i.test(p.name || ''),
+      /jimmy\s*who/i.test(p.name || '') && /mainstream|hanukkah|christmas|hag hamolad|purim|פורים/i.test(p.name || ''),
   },
   {
     slug: 'drink-and-garden',

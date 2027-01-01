@@ -18,6 +18,8 @@ export interface PurimTopic {
   /** Completes "מסיבות ___", used in headings. */
   label: string;
   linkLabel: string;
+  /** Short label for the chips above the board. */
+  chip: string;
   /** H1 without the year. Default: "מסיבות <label>". */
   heading?: string;
   filter: (party: Party) => boolean;
@@ -61,6 +63,7 @@ export const PURIM_TOPICS: PurimTopic[] = [
     slug: 'teens',
     label: 'פורים לנוער',
     linkLabel: 'מסיבות פורים לנוער',
+    chip: 'לנוער',
     filter: isForTeens,
     title: (year) => `מסיבות פורים לנוער ${year}: גיל כניסה, תאריכים וכרטיסים`,
     description: (year) => `מסיבות פורים ${year} שאפשר להיכנס אליהן גם מתחת לגיל 18, עם גיל הכניסה שקבע המפיק, תאריך, מיקום, מחיר וקישור לכרטיסים.`,
@@ -92,6 +95,7 @@ export const PURIM_TOPICS: PurimTopic[] = [
     slug: 'jerusalem',
     label: 'פורים בירושלים',
     linkLabel: 'מסיבות פורים בירושלים',
+    chip: 'בירושלים',
     filter: isInJerusalem,
     title: (year) => `מסיבות פורים בירושלים ${year}: שושן פורים, תאריכים וכרטיסים`,
     description: (year) => `איפה חוגגים את שושן פורים ${year} בירושלים: כל המסיבות והפסטיבלים בעיר, עם תאריך, מיקום, מחיר וקישור לכרטיסים.`,
@@ -133,6 +137,7 @@ export const PURIM_TOPICS: PurimTopic[] = [
     slug: 'free-alcohol',
     label: 'פורים עם אלכוהול חופשי',
     linkLabel: 'מסיבות פורים עם אלכוהול חופשי',
+    chip: 'אלכוהול חופשי',
     heading: 'אלכוהול חופשי בפורים',
     filter: hasFreeAlcohol,
     title: (year) => `אלכוהול חופשי בפורים ${year}: מסיבות שהבר כלול בכרטיס`,
@@ -159,6 +164,7 @@ export const PURIM_TOPICS: PurimTopic[] = [
     slug: 'festivals',
     label: 'פורים באוויר הפתוח',
     linkLabel: 'פסטיבלי פורים ומסיבות באוויר הפתוח',
+    chip: 'באוויר הפתוח',
     heading: 'פסטיבלי פורים ומסיבות באוויר הפתוח',
     filter: isOutdoor,
     title: (year) => `פסטיבלי פורים ${year}: מסיבות טבע, פארקים ואוויר פתוח`,
@@ -184,5 +190,11 @@ export const PURIM_TOPICS: PurimTopic[] = [
     ],
   },
 ];
+
+/** Chips to the topics that have parties right now, except `current`. */
+export const topicLinks = (parties: Party[], current?: PurimTopic) =>
+  PURIM_TOPICS.filter((t) => t !== current)
+    .map((t) => ({ href: `/purim/${t.slug}`, label: t.chip, count: topicParties(t, parties).length }))
+    .filter((link) => link.count > 0);
 
 export const topicParties = (topic: PurimTopic, parties: Party[]) => parties.filter((p) => isOpen(p) && topic.filter(p));

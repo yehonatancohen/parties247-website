@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useId } from 'react';
 import Link from 'next/link';
 import { Party } from '@/data/types';
-import { isCouponEligible } from '@/data/constants';
+import { couponFor, hasSiteCoupon } from '@/data/constants';
 import { cleanTitle, venueOf } from '@/components/home/homeData';
 import { formatDayShort, formatTime } from '@/lib/nights';
 import { tablePriceView } from '@/lib/price';
@@ -12,7 +12,14 @@ interface PartyComparisonTableProps {
   parties: Party[];
   caption?: string;
   showDate?: boolean;
+  /** On pages that name our own code: badge only the parties it works for. */
+  siteCouponOnly?: boolean;
 }
+
+// A long table is folded to its first rows, in CSS only: every row stays in the
+// HTML, and a browser without :has() just shows them all.
+const FOLD_ABOVE = 20;
+const ROWS_WHEN_FOLDED = 15;
 
 function resolveVenueLabel(party: Party): string {
   const venue = venueOf(party);
@@ -48,10 +55,17 @@ export default function PartyComparisonTable({
   parties,
   caption,
   showDate = false,
+  siteCouponOnly = false,
 }: PartyComparisonTableProps) {
+  const foldId = `fold-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   if (parties.length === 0) return null;
+  const foldable = parties.length > FOLD_ABOVE;
 
   return (
+    <div id={foldId}>
+    {foldable && (
+      <style dangerouslySetInnerHTML={{ __html: `#${foldId}:not(:has(input:checked)) tr[data-more],#${foldId}:has(input:checked) [data-fold-open]{display:none}#${foldId}:not(:has(input:checked)) [data-fold-close]{display:none}@supports not selector(:has(a)){#${foldId} [data-fold]{display:none}}` }} />
+    )}
     <div className="overflow-x-auto rounded-[24px] border border-hairline bg-tile">
       <table className="w-full min-w-[640px] border-collapse text-right text-[15px]" dir="rtl">
         {caption && <caption className="sr-only">{caption}</caption>}
@@ -65,7 +79,7 @@ export default function PartyComparisonTable({
           </tr>
         </thead>
         <tbody className="divide-y divide-hairline">
-          {prioritizeAccount1(parties).map((party) => {
+          {prioritizeAccount1(parties).map((party, index) => {
             const title = cleanTitle(party.name) || party.name;
             const venueLabel = resolveVenueLabel(party);
             const timeLabel = formatTime(party.date);
@@ -74,10 +88,10 @@ export default function PartyComparisonTable({
               .filter(Boolean)
               .join(' · ');
             const price = tablePriceView(party);
-            const hasCoupon = !party.soldOut && price.buyable && isCouponEligible(party.referralCode);
+            const hasCoupon = !party.soldOut && price.buyable && (siteCouponOnly ? hasSiteCoupon(party) : Boolean(couponFor(party)));
 
             return (
-              <tr key={party.id} className="transition-colors hover:bg-tile-hover">
+              <tr key={party.id} data-more={foldable && index >= ROWS_WHEN_FOLDED ? '' : undefined} className="transition-colors hover:bg-tile-hover">
                 <td className="max-w-[230px] px-4 py-3.5 align-middle sm:max-w-[280px] sm:px-5">
                   <Link
                     href={`/event/${party.slug}`}
@@ -139,6 +153,17 @@ export default function PartyComparisonTable({
           })}
         </tbody>
       </table>
+    </div>
+    {foldable && (
+      <label
+        data-fold
+        className="mx-auto mt-4 flex w-fit cursor-pointer items-center rounded-full border border-hairline px-5 py-2.5 text-[15px] font-medium text-ink transition-colors hover:bg-tile has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-link"
+      >
+        <input type="checkbox" className="sr-only" />
+        <span data-fold-open>הצגת כל {parties.length} המסיבות בטבלה</span>
+        <span data-fold-close>הצגת פחות</span>
+      </label>
+    )}
     </div>
   );
 }

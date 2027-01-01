@@ -2,9 +2,11 @@ import React from 'react';
 import Link from 'next/link';
 import { SOCIAL_LINKS } from '../data/constants';
 import { CITIES_WITH_INVENTORY, CITY_HEBREW_NAMES } from '@/lib/internalLinks';
+import { getUpcomingHolidayLinks } from '@/lib/holidays';
 import { InstagramIcon, TikTokIcon, WhatsAppIcon } from './Icons';
 
-const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
+// Built per render: the holiday column follows the calendar, nearest first.
+const getColumns = (): { title: string; links: { href: string; label: string }[] }[] => [
   {
     title: 'מסיבות לפי עיר',
     // Only cities whose page has real inventory: the others render "no parties
@@ -23,12 +25,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   },
   {
     title: 'מסיבות לפי חג',
-    links: [
-      { href: '/sylvester', label: 'מסיבות סילבסטר' },
-      { href: '/hanukkah', label: 'מסיבות חנוכה' },
-      { href: '/purim', label: 'מסיבות פורים' },
-      { href: '/yom-haatzmaut', label: 'מסיבות יום העצמאות' },
-    ],
+    links: getUpcomingHolidayLinks(5),
   },
   {
     title: 'מדריכים ומידע',
@@ -58,7 +55,7 @@ const Footer: React.FC = () => {
         </p>
 
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 pt-6 md:grid-cols-5">
-          {COLUMNS.map((col) => (
+          {getColumns().map((col) => (
             <nav key={col.title} aria-label={col.title}>
               <h3 className="mb-2.5 font-semibold text-ink">{col.title}</h3>
               <ul className="space-y-2">

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { byRank, cleanTitle, orderShelfParties, sortRankedWithinNight, venueOf } from './homeData';
+import { byRank, cleanTitle, orderShelfParties, pickFlyers, sortRankedWithinNight, venueOf } from './homeData';
 import { Party } from '@/data/types';
+import { COUPON_CODE, couponFor, hasSiteCoupon } from '@/data/constants';
 
 vi.hoisted(() => {
   vi.stubEnv('NEXT_PUBLIC_ACCOUNT1_REFERRAL_CODE', 'test-account1');
@@ -80,5 +81,33 @@ describe('orderShelfParties', () => {
   });
   it('keeps saved order when manualOrder is set', () => {
     expect(orderShelfParties({ manualOrder: true }, [a, b]).map((p) => p.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('pickFlyers', () => {
+  const party = (id: string, extra: Partial<Party> = {}) => ({ id, name: id, imageUrl: `${id}.jpg`, date: '2027-03-22T22:00:00', ...extra } as Party);
+  it('leads with pinned, then rank, and shows a repeated line or flyer once', () => {
+    const picked = pickFlyers([
+      party('low', { rankScore: 1 }),
+      party('top', { rankScore: 90 }),
+      party('claps-1', { name: 'CLAPS 🎭', rankScore: 50 }),
+      party('claps-2', { name: 'CLAPS', rankScore: 40 }),
+      party('same-flyer', { imageUrl: 'top.jpg', rankScore: 30 }),
+      party('gone', { soldOut: true, rankScore: 99 }),
+      party('pinned', { rankScore: 2 }),
+    ], 4, ['pinned']);
+    expect(picked.map((p) => p.id)).toEqual(['pinned', 'top', 'claps-1', 'low']);
+  });
+});
+
+describe('couponFor', () => {
+  it("prefers the organiser's code, falls back to ours on account1 only", () => {
+    expect(couponFor({ couponCode: 'WAVES5', referralCode: 'other' })).toBe('WAVES5');
+    expect(couponFor({ referralCode: 'test-account1' })).toBe(COUPON_CODE);
+    expect(couponFor({ couponCode: null, referralCode: 'other' })).toBeUndefined();
+  });
+  it('a party with another code is not one our site code works for', () => {
+    expect(hasSiteCoupon({ couponCode: 'WAVES5', referralCode: 'test-account1' })).toBe(false);
+    expect(hasSiteCoupon({ referralCode: 'test-account1' })).toBe(true);
   });
 });

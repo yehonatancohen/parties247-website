@@ -60,7 +60,7 @@ export default async function ArtistPage({ params }: Props) {
     </section>}
     <section>
     <h2 className="mx-auto max-w-[1100px] px-4 text-2xl font-bold text-ink">מסיבות קרובות עם {artist.name}</h2>
-    <PartyGrid parties={matching} hotPartyIds={findHotNowCarousel(carousels)?.partyIds || []} showFilters={false} showSearch={false} basePath={`/dj/${slug}`} />
+    <PartyGrid parties={matching} hotPartyIds={findHotNowCarousel(carousels)?.partyIds || []} showFilters={false} showSearch={false} />
     </section>
     <section className="mx-auto max-w-[860px] px-4 text-ink-2 leading-relaxed">
       <h2 className="text-xl font-bold text-ink mb-3">לפני שמזמינים כרטיס</h2>

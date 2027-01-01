@@ -12,12 +12,14 @@ import {
   asOf,
   busiestNights,
   dayShort,
-  getPurimParties as getData,
+  getPurimData,
   isForTeens,
   isInJerusalem,
   isInTelAviv,
   isOutdoor,
+  purimNightNames,
 } from '@/lib/purim';
+import { topicLinks } from '@/lib/purimTopics';
 
 export const revalidate = 60;
 
@@ -159,7 +161,7 @@ function buildFaqs(window: HolidayWindow, parties: Party[]): HolidayFaq[] {
 export async function generateMetadata(): Promise<Metadata> {
   const { year } = getHolidayWindow(DEF);
   const name = `מסיבות פורים ${year}`;
-  const count = (await getData()).filter(isOpen).length;
+  const count = (await getPurimData()).parties.filter(isOpen).length;
   return {
     title: `${name} בתל אביב ובכל הארץ${count >= 5 ? ` (${count} מסיבות)` : ''}`,
     description: `כל מסיבות פורים ${year} במקום אחד, לפי תאריך: תל אביב, ירושלים ושאר הארץ. פסטיבלים, מסיבות תחפושות ואלכוהול חופשי, עם מחירים וכרטיסים מעודכנים.`,
@@ -178,7 +180,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PurimPage() {
   const window = getHolidayWindow(DEF);
   const { year } = window;
-  const parties = await getData();
+  const { parties, pinnedIds } = await getPurimData();
 
   return (
     <HolidayPage
@@ -202,6 +204,9 @@ export default async function PurimPage() {
         </React.Fragment>,
       ]}
       showDates
+      pinnedIds={pinnedIds}
+      nightNames={purimNightNames(window)}
+      topicLinks={topicLinks(parties)}
       comparison={{
         heading: `השוואת מסיבות פורים ${year}: תאריכים, מחירים ואזורים`,
         subtitle: 'כל מסיבות פורים בטבלה אחת, עם תאריך, מיקום, סגנון, גיל ומחיר הסבב הפעיל.',

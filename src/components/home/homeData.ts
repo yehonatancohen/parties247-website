@@ -94,6 +94,29 @@ export const byRank = (a: Party, b: Party) =>
   (b.rankScore ?? -1) - (a.rankScore ?? -1);
 
 /**
+ * Flyers that represent a whole list (a holiday's hero or home tile): pinned first,
+ * then the best-ranked. In list order they were five parties of the first night.
+ * Lines reuse one flyer and name across nights, so each shows once.
+ */
+export function pickFlyers(parties: Party[], count: number, pinnedIds: string[] = []): Party[] {
+  const pin = (p: Party) => {
+    const i = pinnedIds.indexOf(p.id);
+    return i < 0 ? Infinity : i;
+  };
+  const seen = new Set<string>();
+  return parties
+    .filter((p) => p.imageUrl && !isUnavailable(p))
+    .sort((a, b) => (pin(a) === pin(b) ? 0 : pin(a) - pin(b)) || byAccount(a, b) || byRank(a, b) || byDate(a, b))
+    .filter((p) => {
+      const keys = [p.imageUrl, cleanTitle(p.name).toLowerCase()];
+      if (keys.some((k) => seen.has(k))) return false;
+      keys.forEach((k) => seen.add(k));
+      return true;
+    })
+    .slice(0, count);
+}
+
+/**
  * Within each account group, order by night and rank parties within each night.
  */
 export function sortRankedWithinNight(parties: Party[]): Party[] {

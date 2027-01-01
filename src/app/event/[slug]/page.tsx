@@ -18,8 +18,8 @@ import PriceDisclaimerNote from "@/components/PriceDisclaimerNote";
 import { StickyPurchaseBar } from "@/components/UrgencyComponents";
 import PartyViewTracker from "@/components/PartyViewTracker";
 import WhatsappNudge from "@/components/WhatsappNudge";
-import { BASE_URL, LAST_TICKETS_TAG, isCouponEligible } from "@/data/constants";
-import { resolveCitySlug, resolveAudienceSlug, CITY_HEBREW_NAMES, AUDIENCE_HE_LABEL } from "@/lib/internalLinks";
+import { BASE_URL, LAST_TICKETS_TAG, couponFor } from "@/data/constants";
+import { resolveCitySlug, resolveAudienceSlug, CITY_HEBREW_NAMES, AUDIENCE_HE_LABEL, tagHref } from "@/lib/internalLinks";
 import { toIsraelISO } from "@/lib/dates";
 import { eventMetaDescription, eventMetaTitle, eventSummary, googleCalendarUrl, shareUrl } from "@/lib/eventMeta";
 import { priceView, priceLabel, schemaPrice, COMING_SOON_LABEL, SALES_CLOSED_LABEL } from "@/lib/price";
@@ -43,25 +43,6 @@ const getTagIcon = (tag: string) => {
   if (tag === 'לוהט') return <FireIcon className="w-3.5 h-3.5 ml-1" />;
   if (tag === 'ביקוש גבוה') return <PartyPopperIcon className="w-3.5 h-3.5 ml-1" />;
   return null;
-};
-
-// Where a tag chip should send the user — an evergreen taxonomy page when one
-// matches, otherwise the all-parties list filtered to that exact tag.
-const getTagLink = (tag: string): string => {
-  const t = tag.toLowerCase();
-  if (t.includes('טכנו') || t.includes('techno')) return '/genre/techno-music';
-  if (t.includes('האוס') || t.includes('house')) return '/genre/house-music';
-  if (t.includes('מיינסטרים') || t.includes('mainstream') || t.includes('פופ')) return '/genre/mainstream-music';
-  if (t.includes('רייב') || t.includes('rave')) return '/genre/rave-parties';
-  if (t.includes('סטודנט')) return '/audience/student-parties';
-  if (t.includes('חייל')) return '/audience/soldier-parties';
-  if (t.includes('נוער')) return '/audience/teenage-parties';
-  if (t.includes('24+') || t.includes('25+')) return '/audience/24plus-parties';
-  if (t.includes('18')) return '/parties/18-plus-parties-tel-aviv';
-  if (t.includes('תל אביב') || t.includes('tel aviv')) return '/cities/tel-aviv';
-  if (t.includes('חיפה') || t.includes('haifa')) return '/cities/haifa';
-  if (t.includes('אילת') || t.includes('eilat')) return '/cities/eilat';
-  return `/all-parties?tags=${encodeURIComponent(tag)}`;
 };
 
 const getReferralUrl = (originalUrl: string, partyReferral?: string, defaultReferral?: string): string => {
@@ -230,7 +211,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const whatsappMessage = encodeURIComponent(`בא לך לבוא איתי ל"${party.name}"? ${formattedDate} ${shareUrl(party.slug, BASE_URL, 'whatsapp')}`);
   const whatsappHref = `https://wa.me/?text=${whatsappMessage}`;
   const summary = eventSummary(party);
-  const showDiscountCode = !unlisted && isCouponEligible(party.referralCode);
+  const couponCode = unlisted ? undefined : couponFor(party);
 
   const plainDescriptionForLd = cleanPartyDescription(party.description, 'strip').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -345,7 +326,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                 {party.tags.map(tag => (
                   <Link
                     key={tag}
-                    href={getTagLink(tag)}
+                    href={tagHref(tag, activeHoliday?.slug)}
                     title={`עוד מסיבות ${tag}`}
                     className={`flex w-fit items-center rounded-full border px-3 py-1 text-[13px] font-medium transition-colors ${getTagColor(tag)}`}
                   >
@@ -430,7 +411,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               ) : null}
 
               <div className="flex flex-col gap-3">
-                {!salesClosed && <PurchaseButton partyId={party.id} slug={party.slug} href={referralUrl} partyName={party.name} price={price.amount ?? undefined} soldOut={party.soldOut} couponEligible={showDiscountCode} showPriceInLabel={false} />}
+                {!salesClosed && <PurchaseButton partyId={party.id} slug={party.slug} href={referralUrl} partyName={party.name} price={price.amount ?? undefined} soldOut={party.soldOut} couponCode={couponCode} showPriceInLabel={false} />}
 
                 <a
                   href={whatsappHref}
@@ -457,9 +438,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               </div>
             </div>
 
-            {showDiscountCode && (
+            {couponCode && (
               <div className="mt-6">
-                <DiscountCodeReveal variant="expanded" partyId={party.id} startRevealed />
+                <DiscountCodeReveal variant="expanded" partyId={party.id} couponCode={couponCode} startRevealed />
               </div>
             )}
           </div>
@@ -584,7 +565,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         partyName={party.name}
         priceLabel={party.soldOut ? 'הכרטיסים אזלו' : priceLabel(party) ?? 'לרכישת כרטיסים'}
         soldOut={party.soldOut}
-        couponEligible={showDiscountCode}
+        couponCode={couponCode}
       />}
     </div>
   );

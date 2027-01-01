@@ -8,7 +8,8 @@ import FaqBlock from '@/components/FaqBlock';
 import WhatsappNudge from '@/components/WhatsappNudge';
 import ExploreMoreLinks from '@/components/ExploreMoreLinks';
 import * as api from '@/services/api';
-import { BASE_URL, COUPON_CODE, isCouponEligible } from '@/data/constants';
+import { getHolidayGuide } from '@/lib/internalLinks';
+import { BASE_URL, COUPON_CODE, hasSiteCoupon } from '@/data/constants';
 import { isUnavailable, sortRankedWithinNight } from '@/components/home/homeData';
 import {
   applyHolidayCuration,
@@ -23,17 +24,12 @@ export const revalidate = 300;
 // the day after Sylvester it is about Purim without an edit.
 const MIN_HOLIDAY_PARTIES = 3;
 
-const HOLIDAY_GUIDES: Record<string, { slug: string; label: string }> = {
-  sylvester: { slug: 'מדריך-מסיבות-סילבסטר-תל-אביב', label: 'מדריך השוואה: איפה לחגוג את הסילבסטר' },
-  purim: { slug: 'מתי-פורים-2027-ואיפה-חוגגים', label: 'מדריך: באיזה ערב ואיפה חוגגים את פורים' },
-};
-
 // Shared by generateMetadata and the page.
 const getCouponPageData = cache(async () => {
   const allParties = await api.getParties();
 
   const couponParties = sortRankedWithinNight(
-    allParties.filter((p) => !isUnavailable(p) && isCouponEligible(p.referralCode)),
+    allParties.filter((p) => !isUnavailable(p) && hasSiteCoupon(p)),
   );
 
   const next = getUpcomingHolidays().find(
@@ -55,8 +51,8 @@ const getCouponPageData = cache(async () => {
       label: `${next.def.hebrewName} ${getHolidayYearLabel(next.def, next.window)}`,
       year: next.window.year,
       parties,
-      couponCount: parties.filter((p) => !isUnavailable(p) && isCouponEligible(p.referralCode)).length,
-      guide: HOLIDAY_GUIDES[next.def.slug],
+      couponCount: parties.filter((p) => !isUnavailable(p) && hasSiteCoupon(p)).length,
+      guide: getHolidayGuide(next.def, next.window),
     },
   };
 });
@@ -264,6 +260,7 @@ export default async function GoOutCouponPage() {
               parties={holiday.parties}
               caption={`מחירי סבבים וקופונים למסיבות ${holiday.label}`}
               showDate={holiday.slug !== 'sylvester'}
+              siteCouponOnly
             />
 
             <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[15px]">
@@ -272,7 +269,7 @@ export default async function GoOutCouponPage() {
               </Link>
               {holiday.guide && (
                 <Link
-                  href={`/articles/${holiday.guide.slug}`}
+                  href={holiday.guide.href}
                   className="font-medium text-link underline-offset-4 hover:underline"
                 >
                   {holiday.guide.label}

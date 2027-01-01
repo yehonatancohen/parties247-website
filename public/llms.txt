@@ -16,15 +16,13 @@ Content is updated in real time from verified promoters and venues.
 
 ## Key Aggregation Pages / עמודי ריכוז עיקריים
 
-### Sylvester / New Year's Eve 2027 — סילבסטר 2027
-- https://www.parties247.co.il/sylvester — כל מסיבות הסילבסטר (31.12.2026), עם מחירים, שעות וטבלת השוואה
-
 ### Purim 2027 — פורים 2027
 - https://www.parties247.co.il/purim — כל מסיבות פורים (18–27.3.2027), עם מחירים, תאריכים וטבלת השוואה
 - https://www.parties247.co.il/purim/jerusalem — מסיבות פורים בירושלים (שושן פורים, 24.3.2027)
 - https://www.parties247.co.il/purim/free-alcohol — מסיבות פורים עם אלכוהול חופשי
 - https://www.parties247.co.il/purim/festivals — פסטיבלי פורים ומסיבות באוויר הפתוח
 - https://www.parties247.co.il/purim/teens — מסיבות פורים לנוער (כניסה מתחת לגיל 18)
+- https://www.parties247.co.il/articles/מתי-פורים-2027-ואיפה-חוגגים — מתי פורים 2027 ובאיזה ערב חוגגים
 
 ### By City / לפי עיר
 - https://www.parties247.co.il/cities/tel-aviv — מסיבות תל אביב

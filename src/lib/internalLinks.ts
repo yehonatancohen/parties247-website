@@ -13,7 +13,7 @@
 // empty listing page is a net-negative quality signal.
 
 import { isTeenAge } from '@/lib/age';
-import { getUpcomingHolidayLinks } from "@/lib/holidays";
+import { HolidayDef, HolidayWindow, getNearHoliday, getUpcomingHolidayLinks } from "@/lib/holidays";
 
 export type CrossLink = { label: string; href: string };
 
@@ -159,16 +159,34 @@ const CORE_GENRES: CrossLink[] = [
 const CORE_CITIES: CrossLink[] = CITIES_WITH_INVENTORY.map(CITY_LINK);
 const GUIDE_TECHNO_CLUBS: CrossLink = { label: "מדריך מועדוני טכנו בתל אביב", href: "/articles/מדריך-מועדוני-טכנו-בתל-אביב" };
 const GUIDE_TLV: CrossLink = { label: "המדריך המלא למסיבות בתל אביב", href: "/articles/מדריך-מסיבות-תל-אביב" };
-const GUIDE_SYLVESTER: CrossLink = { label: "איך לבחור מסיבת סילבסטר בתל אביב", href: "/articles/מדריך-מסיבות-סילבסטר-תל-אביב" };
 const GUIDE_EILAT: CrossLink = { label: "מסיבות ופסטיבלים באילת 2026", href: "/articles/מדריך-מסיבות-אילת-2026" };
 const GUIDE_RAVES: CrossLink = { label: "רייבים בישראל – מדריך למתחילים", href: "/articles/מדריך-רייבים-בישראל" };
 
 const GUIDES_BY_CITY: Record<string, CrossLink[]> = {
-  "tel-aviv": [GUIDE_SYLVESTER, GUIDE_TLV, GUIDE_TECHNO_CLUBS],
+  "tel-aviv": [GUIDE_TLV, GUIDE_TECHNO_CLUBS],
   "eilat": [GUIDE_EILAT],
   "haifa": [GUIDE_RAVES],
 };
-const GUIDES_DEFAULT: CrossLink[] = [GUIDE_SYLVESTER, GUIDE_TLV, GUIDE_RAVES, GUIDE_TECHNO_CLUBS];
+const GUIDES_DEFAULT: CrossLink[] = [GUIDE_TLV, GUIDE_RAVES, GUIDE_TECHNO_CLUBS];
+
+// A guide written for one year's dates stops being linked once that year is over.
+const HOLIDAY_GUIDES: Record<string, CrossLink & { year?: number }> = {
+  sylvester: { label: "איך לבחור מסיבת סילבסטר בתל אביב", href: "/articles/מדריך-מסיבות-סילבסטר-תל-אביב" },
+  purim: { label: "מתי פורים 2027 ובאיזה ערב חוגגים", href: "/articles/מתי-פורים-2027-ואיפה-חוגגים", year: 2027 },
+};
+
+export function getHolidayGuide(def: HolidayDef, window: HolidayWindow): CrossLink | undefined {
+  const guide = HOLIDAY_GUIDES[def.slug];
+  return guide && (!guide.year || guide.year === window.year) ? { label: guide.label, href: guide.href } : undefined;
+}
+
+/** The coming holiday's guide, first in every guides list while that holiday is near. */
+function getSeasonalGuides(): CrossLink[] {
+  const near = getNearHoliday();
+  const guide = near && getHolidayGuide(near.def, near.window);
+  return guide ? [guide] : [];
+}
+
 // Computed per-call (not a module-level const) so order and years always follow
 // the next upcoming occurrence. rosh-hashana isn't in HOLIDAYS, so it goes last.
 function getHolidayLinks(): CrossLink[] {
@@ -178,7 +196,8 @@ function getHolidayLinks(): CrossLink[] {
 export type ExploreContext =
   | { kind: "city"; slug: string }
   | { kind: "genre"; slug: string }
-  | { kind: "audience"; slug: string };
+  | { kind: "audience"; slug: string }
+  | { kind: "holiday"; slug: string };
 
 export type ExploreGroup = { heading: string; links: CrossLink[] };
 
@@ -192,7 +211,7 @@ export function buildExploreLinks(ctx: ExploreContext): ExploreGroup[] {
       links: CORE_CITIES.filter((l) => l.href !== `/cities/${ctx.slug}`),
     });
     groups.push({ heading: "לפי קהל", links: [{ label: "מסיבות 18 פלוס בתל אביב", href: "/parties/18-plus-parties-tel-aviv" }] });
-    groups.push({ heading: "מדריכים וחגים", links: [...(GUIDES_BY_CITY[ctx.slug] ?? GUIDES_DEFAULT), ...getHolidayLinks()] });
+    groups.push({ heading: "מדריכים וחגים", links: [...getSeasonalGuides(), ...(GUIDES_BY_CITY[ctx.slug] ?? GUIDES_DEFAULT), ...getHolidayLinks()] });
   }
 
   if (ctx.kind === "genre") {
@@ -201,16 +220,50 @@ export function buildExploreLinks(ctx: ExploreContext): ExploreGroup[] {
       links: CORE_GENRES.filter((l) => l.href !== `/genre/${ctx.slug}`),
     });
     groups.push({ heading: "לפי עיר", links: CORE_CITIES });
-    groups.push({ heading: "מדריכים וחגים", links: [...GUIDES_DEFAULT, ...getHolidayLinks()] });
+    groups.push({ heading: "מדריכים וחגים", links: [...getSeasonalGuides(), ...GUIDES_DEFAULT, ...getHolidayLinks()] });
   }
 
   if (ctx.kind === "audience") {
     groups.push({ heading: "לפי עיר", links: CORE_CITIES });
     groups.push({ heading: "לפי סגנון מוזיקה", links: CORE_GENRES });
     groups.push({ heading: "עוד קהלים", links: [{ label: "מסיבות 18 פלוס בתל אביב", href: "/parties/18-plus-parties-tel-aviv" }] });
-    groups.push({ heading: "מדריכים וחגים", links: [...GUIDES_DEFAULT, ...getHolidayLinks()] });
+    groups.push({ heading: "מדריכים וחגים", links: [...getSeasonalGuides(), ...GUIDES_DEFAULT, ...getHolidayLinks()] });
+  }
+
+  if (ctx.kind === "holiday") {
+    groups.push({ heading: "מדריכים וחגים נוספים", links: [...getSeasonalGuides(), ...getHolidayLinks().filter((l) => l.href !== `/${ctx.slug}`)] });
+    groups.push({ heading: "לפי עיר", links: CORE_CITIES });
+    groups.push({ heading: "לפי סגנון מוזיקה", links: CORE_GENRES });
   }
 
   // never return an empty group
   return groups.filter((g) => g.links.length > 0);
+}
+
+// ---- Tags --------------------------------------------------------------------
+
+/**
+ * Where a tag chip on an event page goes: the page that owns the topic when there
+ * is one, otherwise /all-parties filtered to that tag. `holidaySlug` is the
+ * holiday the party belongs to, so "free alcohol" on a Purim party stays in Purim.
+ */
+export function tagHref(tag: string, holidaySlug?: string): string {
+  const t = tag.toLowerCase();
+  if (t.includes("פורים") || t.includes("purim")) return "/purim";
+  if (t.includes("סוכות")) return "/sukkot";
+  if (t.includes("ראש השנה")) return "/rosh-hashana";
+  if (t.includes("אלכוהול חופשי")) return holidaySlug === "purim" ? "/purim/free-alcohol" : "/parties/free-alcohol-parties-tel-aviv";
+  if (t.includes("טכנו") || t.includes("techno")) return "/genre/techno-music";
+  if (t.includes("האוס") || t.includes("house")) return "/genre/house-music";
+  if (t.includes("מיינסטרים") || t.includes("mainstream") || t.includes("פופ")) return "/genre/mainstream-music";
+  if (t.includes("רייב") || t.includes("rave")) return "/genre/rave-parties";
+  if (t.includes("סטודנט")) return "/audience/student-parties";
+  if (t.includes("חייל")) return "/audience/soldier-parties";
+  if (t.includes("נוער")) return "/audience/teenage-parties";
+  if (t.includes("24+") || t.includes("25+")) return "/audience/24plus-parties";
+  if (t.includes("18")) return "/parties/18-plus-parties-tel-aviv";
+  if (t.includes("תל אביב") || t.includes("tel aviv")) return "/cities/tel-aviv";
+  if (t.includes("חיפה") || t.includes("haifa")) return "/cities/haifa";
+  if (t.includes("אילת") || t.includes("eilat")) return "/cities/eilat";
+  return `/all-parties?tags=${encodeURIComponent(tag)}`;
 }

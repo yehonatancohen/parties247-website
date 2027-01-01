@@ -84,6 +84,8 @@ const organizationJsonLd = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const holidayLink = getNavHoliday();
+
   return (
     <html lang="he" dir="rtl" className={heebo.variable}>
       <head>
@@ -120,14 +122,14 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
           {/* Main Layout Structure */}
           <div className="min-h-screen flex flex-col relative z-10">
-            <Header holidayLink={getNavHoliday()} />
+            <Header holidayLink={holidayLink} />
 
             <main className="flex-grow pb-8">
               {/* Page Transition Wrapper */}
               <div className="page-transition">
                 {children}
               </div>
-              <PageCrossLinks />
+              <PageCrossLinks holidayLink={holidayLink} />
             </main>
 
             <Footer />

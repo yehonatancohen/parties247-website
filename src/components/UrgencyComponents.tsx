@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { trackPartyRedirect, trackBuyClickWithCoupon, trackWhatsappClick } from "@/lib/analytics";
 import { trackPurchaseButtonClick } from "@/lib/gtm";
-import { COUPON_CODE, SOCIAL_LINKS } from "@/data/constants";
+import { SOCIAL_LINKS } from "@/data/constants";
 import { TicketIcon, WhatsAppIcon } from "./Icons";
 import RedirectOverlay from "./RedirectOverlay";
 
@@ -16,7 +16,7 @@ export function StickyPurchaseBar({
     slug,
     partyName,
     soldOut = false,
-    couponEligible = false,
+    couponCode,
 }: {
     href: string;
     priceLabel?: string;
@@ -25,7 +25,8 @@ export function StickyPurchaseBar({
     slug: string;
     partyName?: string;
     soldOut?: boolean;
-    couponEligible?: boolean;
+    /** Discount code for this party — copied to the clipboard on click. */
+    couponCode?: string;
 }) {
     const [isVisible, setIsVisible] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -87,10 +88,10 @@ export function StickyPurchaseBar({
         // Fire GTM event
         trackPurchaseButtonClick(partyName, partyId);
 
-        if (couponEligible) {
+        if (couponCode) {
             trackBuyClickWithCoupon(partyId);
             try {
-                navigator.clipboard?.writeText(COUPON_CODE).then(() => setCouponCopied(true));
+                navigator.clipboard?.writeText(couponCode).then(() => setCouponCopied(true));
             } catch {
                 // Fails open — the visible coupon UI elsewhere on the page still works.
             }
@@ -124,7 +125,7 @@ export function StickyPurchaseBar({
                         <div className="hidden sm:block">
                             <p className="text-[17px] font-semibold text-ink">{partyName ?? 'שריינו מקום'}</p>
                             <p className="text-[13px] text-ink-3">
-                                {couponEligible ? 'הנחה עם קוד בקופה · מעבר לאתר המכירה הרשמי' : 'מעבר לאתר המכירה הרשמי'}
+                                {couponCode ? 'הנחה עם קוד בקופה · מעבר לאתר המכירה הרשמי' : 'מעבר לאתר המכירה הרשמי'}
                             </p>
                         </div>
                         {soldOut ? (
@@ -170,9 +171,9 @@ export function StickyPurchaseBar({
                             <p className="text-ink-2">
                                 לרכישת כרטיסים מאובטחת...
                             </p>
-                            {couponEligible && couponCopied && (
+                            {couponCode && couponCopied && (
                                 <p className="text-[14px] font-semibold text-link">
-                                    הקוד {COUPON_CODE} הועתק, הדבק אותו בקופה
+                                    הקוד {couponCode} הועתק, הדבק אותו בקופה
                                 </p>
                             )}
                         </div>

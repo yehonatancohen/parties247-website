@@ -10,13 +10,14 @@ import Link from "next/link";
 import { getHolidaySearchYear, getUpcomingHolidays, isHolidayApproaching } from "@/lib/holidays";
 
 /**
- * The nearest holiday, in the two weeks before it, as a link above the list.
+ * The nearest holiday, as a link above the list: two weeks before it, or up to six
+ * for one whose tickets sell early (Purim).
  * `inRange` says the holiday night itself falls in this page's days (Sylvester
  * on 31.12 is a Thursday, so "/day/thursday" that week *is* Sylvester).
  */
 function getHolidayCallout(range: [string, string]) {
   const next = getUpcomingHolidays()[0];
-  if (!next || !isHolidayApproaching(next.def, 14)) return null;
+  if (!next || !isHolidayApproaching(next.def, Math.min(45, next.def.navLeadDays ?? 14))) return null;
   const { def, window } = next;
   return {
     href: `/${def.slug}`,

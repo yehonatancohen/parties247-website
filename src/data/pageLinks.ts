@@ -9,14 +9,9 @@ export interface PageLinkOption {
 // parties. /audience/student-parties and /audience/soldier-parties are left out:
 // no party is tagged for them, so they are empty and noindex (see their config in
 // app/audience/[audience]/page.tsx); add them back once the tagging fills them.
-// Only the first four render, so the seasonal page to push goes on top.
-// Sylvester: move to the bottom in January.
+// Only the first four render. The coming holiday is added on top by the layout
+// (see PageCrossLinks), so no holiday belongs in this list.
 export const pageLinkOptions: PageLinkOption[] = [
-  {
-    label: 'מסיבות סילבסטר',
-    path: '/sylvester',
-    description: 'כל המסיבות של ליל 31 בדצמבר, עם מחירים וכרטיסים.',
-  },
   {
     label: 'מסיבות נוער',
     path: '/audience/teenage-parties',

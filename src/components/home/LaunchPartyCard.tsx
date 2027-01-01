@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Party } from '@/data/types';
-import { isCouponEligible } from '@/data/constants';
+import { couponFor } from '@/data/constants';
 import { formatDayShort, formatTime } from '@/lib/nights';
 import { priceOf, venueOf } from './homeData';
 import { COMING_SOON_LABEL, priceView } from '@/lib/price';
@@ -16,7 +16,7 @@ export default function LaunchPartyCard({ party, sizes, eager = false }: LaunchP
   const price = priceOf(party);
   const venue = venueOf(party);
   const when = [formatDayShort(party.date), formatTime(party.date)].filter(Boolean).join(' · ');
-  const hasCoupon = !party.soldOut && isCouponEligible(party.referralCode);
+  const hasCoupon = !party.soldOut && Boolean(couponFor(party));
   const salesClosed = !party.soldOut && priceView(party).closed;
 
   return (

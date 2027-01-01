@@ -5,8 +5,8 @@ import { notFound } from 'next/navigation';
 import HolidayPage from '@/components/HolidayPage';
 import { BASE_URL } from '@/data/constants';
 import { getHolidayWindow } from '@/lib/holidays';
-import { PURIM, getPurimParties } from '@/lib/purim';
-import { MIN_INDEXED_PARTIES, PURIM_TOPICS, topicParties, topicSummary } from '@/lib/purimTopics';
+import { PURIM, getPurimParties, purimNightNames } from '@/lib/purim';
+import { MIN_INDEXED_PARTIES, PURIM_TOPICS, topicLinks, topicParties, topicSummary } from '@/lib/purimTopics';
 
 export const revalidate = 60;
 export const dynamicParams = false;
@@ -76,6 +76,8 @@ export default async function PurimTopicPage({ params }: Props) {
         </React.Fragment>,
       ]}
       showDates
+      nightNames={purimNightNames(window)}
+      topicLinks={topicLinks(all, topic)}
       comparison={{
         heading: `השוואת מחירים: מסיבות ${topic.label} ${year}`,
         footerLinks: [{ href: '/purim', label: `לכל מסיבות פורים ${year}` }],

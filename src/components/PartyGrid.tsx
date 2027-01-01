@@ -11,11 +11,18 @@ import AllPartiesAISearch from './AllPartiesAISearch';
 
 const DEFAULT_PAGE_SIZE = 20;
 
+export const PARTY_GRID_CLASS = 'grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4 xl:grid-cols-5';
+
 interface PartyGridProps {
   parties: Party[];
   hotPartyIds?: string[];
   searchParams?: { [key: string]: string | string[] | undefined };
   currentPage?: number;
+  /**
+   * Route the pagination links point at. Without it the grid shows every party:
+   * it used to default to /all-parties, so "next" on /purim or a carousel page
+   * threw the visitor into another list and hid everything past the first 20.
+   */
   basePath?: string;
   title?: string;
   description?: string;
@@ -44,12 +51,12 @@ export default function PartyGrid({
   hotPartyIds = [],
   searchParams = {},
   currentPage = 1,
-  basePath = '/all-parties',
+  basePath,
   title,
   description,
   showFilters = true,
   showSearch = true,
-  pageSize = DEFAULT_PAGE_SIZE,
+  pageSize = basePath ? DEFAULT_PAGE_SIZE : Infinity,
   syncNavigation = false,
   aiFilterIds,
   aiQuery,
@@ -123,10 +130,9 @@ export default function PartyGrid({
   // Ensure currentPage is valid
   const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
 
-  const paginatedParties = filteredParties.slice(
-    (safeCurrentPage - 1) * pageSize,
-    safeCurrentPage * pageSize
-  );
+  const paginatedParties = totalPages === 1
+    ? filteredParties
+    : filteredParties.slice((safeCurrentPage - 1) * pageSize, safeCurrentPage * pageSize);
 
   // Helper to generate pagination links while keeping current search params
   const createPageLink = (page: number) => {
@@ -202,7 +208,7 @@ export default function PartyGrid({
       )}
 
       {paginatedParties.length > 0 ? (
-        <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4 xl:grid-cols-5">
+        <div className={PARTY_GRID_CLASS}>
           {paginatedParties.map((party) => (
             <PartyCard
               key={party.id}
@@ -214,7 +220,7 @@ export default function PartyGrid({
         <div className="rounded-[22px] bg-tile py-16 text-center text-[17px] text-ink-2">
           <p>לא נמצאו מסיבות התואמות את החיפוש שלך.</p>
           <Link
-            href={basePath}
+            href={basePath ?? '/all-parties'}
             className="mt-3 inline-block text-link hover:underline underline-offset-4"
           >
             נקה סינונים

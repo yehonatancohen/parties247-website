@@ -9,7 +9,7 @@ import FaqBlock from '@/components/FaqBlock';
 import ExploreMoreLinks from '@/components/ExploreMoreLinks';
 import { PARTY_SERIES, findSeriesBySlug, splitSeriesParties } from '@/data/series';
 import { getAllPartiesIncludingPast } from '@/services/api';
-import { BASE_URL, COUPON_CODE, isCouponEligible } from '@/data/constants';
+import { BASE_URL, COUPON_CODE, hasSiteCoupon } from '@/data/constants';
 import { cleanTitle, isUnavailable } from '@/components/home/homeData';
 import { formatDayShort } from '@/lib/nights';
 
@@ -62,7 +62,7 @@ export default async function SeriesHubPage({
   const { upcoming, past } = splitSeriesParties(allParties, series);
 
   const hasEligibleCoupon = upcoming.some(
-    (p) => !isUnavailable(p) && isCouponEligible(p.referralCode),
+    (p) => !isUnavailable(p) && hasSiteCoupon(p),
   );
 
   const pageUrl = `${BASE_URL}${series.path}`;

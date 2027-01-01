@@ -5,12 +5,21 @@ import { pageLinkOptions } from '../data/pageLinks';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 
-const PageCrossLinks: React.FC = () => {
+interface PageCrossLinksProps {
+  /** The coming holiday, from the layout: hebcal must not reach the client bundle. */
+  holidayLink?: { href: string; label: string };
+}
+
+const PageCrossLinks: React.FC<PageCrossLinksProps> = ({ holidayLink }) => {
   const pathname = usePathname();
 
   const currentPath = pathname || '';
 
-  const suggestedLinks = pageLinkOptions
+  const options = holidayLink
+    ? [{ label: `מסיבות ${holidayLink.label}`, path: holidayLink.href, description: 'כל המסיבות של החג, עם תאריכים, מחירים וכרטיסים.' }, ...pageLinkOptions]
+    : pageLinkOptions;
+
+  const suggestedLinks = options
     .filter((option) => !currentPath.startsWith(option.path))
     .slice(0, 4);
 

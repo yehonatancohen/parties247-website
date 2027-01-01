@@ -4,7 +4,6 @@
 import { useEffect, useState } from "react";
 import { trackPartyRedirect, trackBuyClickWithCoupon, trackWhatsappClick } from "@/lib/analytics";
 import { trackPurchaseButtonClick } from "@/lib/gtm";
-import { COUPON_CODE } from "@/data/constants";
 import { SOCIAL_LINKS } from "@/data/constants";
 import { WhatsAppIcon } from "./Icons";
 
@@ -15,7 +14,7 @@ export default function PurchaseButton({
   partyName,
   price,
   soldOut = false,
-  couponEligible = false,
+  couponCode,
   showPriceInLabel = true,
 }: {
   partyId: string;
@@ -24,8 +23,8 @@ export default function PurchaseButton({
   partyName?: string;
   price?: number;
   soldOut?: boolean;
-  /** account1 event — auto-copies the discount code to the clipboard on click. */
-  couponEligible?: boolean;
+  /** Discount code for this party — copied to the clipboard on click. */
+  couponCode?: string;
   /** Off when the price is already stated right above the button. */
   showPriceInLabel?: boolean;
 }) {
@@ -58,10 +57,10 @@ export default function PurchaseButton({
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     trackPurchaseButtonClick(partyName, partyId, price);
 
-    if (couponEligible) {
+    if (couponCode) {
       trackBuyClickWithCoupon(partyId);
       try {
-        navigator.clipboard?.writeText(COUPON_CODE).then(() => setCouponCopied(true));
+        navigator.clipboard?.writeText(couponCode).then(() => setCouponCopied(true));
       } catch {
         // Clipboard access denied/unavailable — the visible badge with a manual
         // copy button (DiscountCodeReveal) is still there as a fallback.
@@ -100,7 +99,7 @@ export default function PurchaseButton({
           <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>
         </span>
       </a>
-      {couponEligible && (
+      {couponCode && (
         <p className="mt-2 text-right text-[13px] font-medium text-link">
           הנחה עם קוד בקופה, הקוד מועתק אוטומטית בלחיצה
         </p>
@@ -128,9 +127,9 @@ export default function PurchaseButton({
               <p className="text-ink-2">
                 לרכישת כרטיסים מאובטחת...
               </p>
-              {couponEligible && couponCopied && (
+              {couponCode && couponCopied && (
                 <p className="text-[14px] font-semibold text-link">
-                  הקוד {COUPON_CODE} הועתק, הדבק אותו בקופה
+                  הקוד {couponCode} הועתק, הדבק אותו בקופה
                 </p>
               )}
             </div>

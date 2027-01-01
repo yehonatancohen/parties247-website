@@ -2,7 +2,8 @@ import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import PartyGrid from '@/components/PartyGrid';
-import { prioritizeAccount1 } from './home/homeData';
+import HolidayBoard from '@/components/HolidayBoard';
+import { pickFlyers, prioritizeAccount1 } from './home/homeData';
 import PartyComparisonTable from '@/components/PartyComparisonTable';
 import FaqBlock from '@/components/FaqBlock';
 import FlyerFan from '@/components/home/FlyerFan';
@@ -33,6 +34,9 @@ export interface HolidayComparisonConfig {
   footerLinks?: { href: string; label: string }[];
 }
 
+/** More `Event` blocks than this only slow the page down; each event page carries its own. */
+const MAX_EVENT_JSONLD = 25;
+
 interface HolidayPageProps {
   def: HolidayDef;
   window: HolidayWindow;
@@ -48,8 +52,14 @@ interface HolidayPageProps {
   comparison?: HolidayComparisonConfig;
   /** One or two plain sentences with the live facts (count, prices, hours), shown above the grid. */
   summary?: string;
-  /** Holidays spread over several nights: show each party's date in the table and section lists. */
+  /** Holidays spread over several nights: a board split by night, and dates in the table and section lists. */
   showDates?: boolean;
+  /** The owner's pinned parties (admin), shown above the nights. Only with `showDates`. */
+  pinnedIds?: string[];
+  /** Names for the board's nights, by `YYYY-MM-DD`. */
+  nightNames?: Record<string, string>;
+  /** Topic pages of this holiday, as chips above the board. */
+  topicLinks?: { href: string; label: string; count: number }[];
   /** Optional full-bleed hero background image (e.g. `/purim-hero.png`). */
   heroImage?: string;
   /** Topic pages under a holiday (`/purim/teens`): own URL, parent crumb, and "מסיבות ___" label. */
@@ -78,6 +88,9 @@ export default function HolidayPage({
   comparison,
   summary,
   showDates = false,
+  pinnedIds = [],
+  nightNames,
+  topicLinks = [],
   heroImage,
   path = `/${def.slug}`,
   parent = { href: '/all-parties', label: 'כל המסיבות' },
@@ -85,7 +98,9 @@ export default function HolidayPage({
 }: HolidayPageProps) {
   const yearLabel = getHolidayYearLabel(def, window);
   const pageUrl = `${BASE_URL}${path}`;
-  const heroFlyers = parties.filter((p) => !p.soldOut && p.imageUrl).slice(0, 5);
+  // One-night pages already come in the right order (pinned, then ranked).
+  const heroFlyers = showDates ? pickFlyers(parties, 5, pinnedIds) : parties.filter((p) => !p.soldOut && p.imageUrl).slice(0, 5);
+  const jsonLdParties = (showDates ? pickFlyers(parties, MAX_EVENT_JSONLD, pinnedIds) : prioritizeAccount1(parties)).slice(0, MAX_EVENT_JSONLD);
 
   const collectionJsonLd = {
     '@context': 'https://schema.org',
@@ -128,7 +143,7 @@ export default function HolidayPage({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-      {prioritizeAccount1(parties).map((party) => (
+      {jsonLdParties.map((party) => (
         <script
           key={party.id}
           type="application/ld+json"
@@ -192,7 +207,20 @@ export default function HolidayPage({
             </p>
           )}
 
-          {parties.length > 0 ? (
+          {topicLinks.length > 0 && (
+            <nav aria-label={`מסיבות ${def.hebrewName} לפי נושא`} className="mx-auto mt-6 flex max-w-[900px] flex-wrap justify-center gap-x-5 gap-y-1 px-4 sm:px-6">
+              {topicLinks.map((link) => (
+                <Link key={link.href} href={link.href} className="inline-flex min-h-[40px] items-center gap-1.5 text-[15px] font-medium text-link underline-offset-4 hover:underline">
+                  {link.label}
+                  <span className="text-[13px] tabular-nums text-ink-3">{link.count}</span>
+                </Link>
+              ))}
+            </nav>
+          )}
+
+          {parties.length > 0 && showDates ? (
+            <HolidayBoard parties={parties} pinnedIds={pinnedIds} nightNames={nightNames} />
+          ) : parties.length > 0 ? (
             <PartyGrid parties={parties} showFilters={false} showSearch={false} title="" keepOrder />
           ) : (
             <div className="mx-4 mt-8 max-w-[680px] rounded-[28px] bg-tile px-6 py-14 text-center md:mx-auto">
@@ -288,7 +316,7 @@ export default function HolidayPage({
         )}
 
         <div className="mt-16">
-          <ExploreMoreLinks context={{ kind: 'genre', slug: 'mainstream-music' }} />
+          <ExploreMoreLinks context={{ kind: 'holiday', slug: def.slug }} />
         </div>
       </main>
     </>
