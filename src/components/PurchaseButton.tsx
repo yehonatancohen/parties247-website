@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { trackPartyRedirect, trackBuyClickWithCoupon, trackWhatsappClick } from "@/lib/analytics";
 import { trackPurchaseButtonClick } from "@/lib/gtm";
+import { PURCHASE_BUTTON_ID } from "@/lib/partyDescription";
 import { SOCIAL_LINKS } from "@/data/constants";
 import { WhatsAppIcon } from "./Icons";
 
@@ -47,7 +48,7 @@ export default function PurchaseButton({
 
   if (soldOut) {
     return (
-      <div className="flex w-full cursor-not-allowed select-none items-center justify-center gap-2.5 rounded-full bg-tile-raised px-6 py-4 text-center text-[19px] font-semibold text-ink-3">
+      <div id={PURCHASE_BUTTON_ID} className="flex w-full cursor-not-allowed select-none items-center justify-center gap-2.5 rounded-full bg-tile-raised px-6 py-4 text-center text-[19px] font-semibold text-ink-3">
         <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" /></svg>
         <span>הכרטיסים אזלו</span>
       </div>
@@ -55,7 +56,7 @@ export default function PurchaseButton({
   }
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    trackPurchaseButtonClick(partyName, partyId, price);
+    trackPurchaseButtonClick(partyName, partyId, price, 'main');
 
     if (couponCode) {
       trackBuyClickWithCoupon(partyId);
@@ -86,6 +87,7 @@ export default function PurchaseButton({
   return (
     <>
       <a
+        id={PURCHASE_BUTTON_ID}
         href={href}
         target={href.includes('go-out') ? "_self" : "_blank"}
         rel="noopener noreferrer"

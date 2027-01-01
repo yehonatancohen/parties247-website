@@ -15,6 +15,7 @@ export function StickyPurchaseBar({
     partyId,
     slug,
     partyName,
+    price,
     soldOut = false,
     couponCode,
 }: {
@@ -24,6 +25,7 @@ export function StickyPurchaseBar({
     partyId: string;
     slug: string;
     partyName?: string;
+    price?: number;
     soldOut?: boolean;
     /** Discount code for this party — copied to the clipboard on click. */
     couponCode?: string;
@@ -68,12 +70,15 @@ export function StickyPurchaseBar({
 
         const observer = new IntersectionObserver(
             ([entry]) => {
-                // If the trigger element (the main button) is NOT intersecting (visible), show the sticky bar
+                // Hide the bar only once the whole main button is on screen and clear of it.
+                // `triggerId` must be the button, not the block around it: watching the block hid
+                // the bar while the button was still below the fold, leaving no way to buy.
                 setIsVisible(!entry.isIntersecting);
             },
             {
-                threshold: 0,
-                rootMargin: "0px"
+                threshold: 0.99,
+                // Header height above, the bar's own height below.
+                rootMargin: "-48px 0px -88px 0px"
             }
         );
 
@@ -86,7 +91,7 @@ export function StickyPurchaseBar({
 
     const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
         // Fire GTM event
-        trackPurchaseButtonClick(partyName, partyId);
+        trackPurchaseButtonClick(partyName, partyId, price, 'sticky');
 
         if (couponCode) {
             trackBuyClickWithCoupon(partyId);

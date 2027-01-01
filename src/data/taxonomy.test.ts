@@ -42,6 +42,11 @@ describe('findClubForParty', () => {
     expect(findClubForParty(party('OMIKI: CROSSOVER • READING 3 TLV', 'רידינג 3 נמל תל אביב'))).toBeUndefined();
   });
 
+  it('does not send Haoman 17 Tel Aviv to the Jerusalem club page', () => {
+    expect(findClubForParty(party('MOR AVRAHAMI | ONE LOVE', 'Haoman 17 Tel Aviv - האומן 17 תל אביב, Abarbanel Street, Tel Aviv-Yafo, Israel'))).toBeUndefined();
+    expect(findClubForParty(party('TECHNO NIGHT', 'Haoman 17, ירושלים, ישראל'))?.path).toBe('/club/haoman-17');
+  });
+
   it('returns nothing for a venue without a club page', () => {
     expect(findClubForParty(party('METZUDA : FRIDAY NOON 9.10', 'Ashdod, ישראל'))).toBeUndefined();
   });

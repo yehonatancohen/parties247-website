@@ -1819,6 +1819,11 @@ const filterByClub = (parties: Party[], slug: string) => {
   });
 };
 
+/** Venues that share a club's name but sit in another city, so the club page is the wrong one. */
+const clubExcludedCities: Record<string, string[]> = {
+  'haoman-17': ['תל אביב', 'תל-אביב', 'tel aviv'], // the page is about Haoman 17 Jerusalem
+};
+
 /**
  * The `/club/<slug>` page for the venue a party is at, if we have one. Matches on the
  * venue or party name only, not the description (which `filterByClub` also reads):
@@ -1828,6 +1833,7 @@ export const findClubForParty = (party: Pick<Party, 'name' | 'location'>): Taxon
   const haystack = `${party.location?.name || ''} ${party.name || ''}`.toLowerCase();
   return englishFriendlyTaxonomies.find((config) =>
     config.type === 'club' &&
+    !clubExcludedCities[config.slug]?.some((city) => haystack.includes(city)) &&
     (clubMappings[config.slug] || [config.slug]).some((alias) => haystack.includes(alias.toLowerCase()))
   );
 };

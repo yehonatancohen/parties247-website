@@ -1,14 +1,18 @@
 "use client";
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link'
-import { grantAnalyticsConsent, hasAnalyticsConsent, initializeAnalytics, isAdminUser } from '../lib/analytics';
+import { ADMIN_USER_KEY, COOKIE_CONSENT_KEY, grantAnalyticsConsent, hasAnalyticsConsent, initializeAnalytics, isAdminUser } from '../lib/analytics';
+
+// The strip is in the server HTML so it takes its own space from the first paint. For
+// visitors who already accepted, this hides it before paint, so nothing jumps.
+const HIDE_IF_ACCEPTED = `try{if(localStorage.getItem('${COOKIE_CONSENT_KEY}')==='true'||localStorage.getItem('${ADMIN_USER_KEY}')==='true')document.documentElement.classList.add('cookies-ok')}catch(e){}`;
 
 const CookieBanner: React.FC = () => {
-  const [isVisible, setIsVisible] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
 
   useEffect(() => {
-    if (!isAdminUser() && !hasAnalyticsConsent()) {
-      setIsVisible(true);
+    if (isAdminUser() || hasAnalyticsConsent()) {
+      setIsVisible(false);
     }
   }, []);
 
@@ -22,16 +26,20 @@ const CookieBanner: React.FC = () => {
     return null;
   }
 
+  // A slim strip under the header, never at the bottom: there it covered the event
+  // page's sticky buy bar on every first visit (2027-01 CRO audit, 17 of 17 pages).
   return (
+    <>
+    <script dangerouslySetInnerHTML={{ __html: HIDE_IF_ACCEPTED }} />
     <div
       role="region"
       aria-label="הודעת עוגיות"
-      className="font-apple fixed inset-x-3 bottom-3 z-[99] mx-auto max-w-[680px] rounded-[18px] border border-hairline bg-tile/95 px-5 py-4 text-ink shadow-[0_12px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl sm:bottom-5"
+      className="cookie-strip font-apple sticky top-12 z-30 border-b border-hairline bg-tile/95 text-ink backdrop-blur-xl"
       dir="rtl"
     >
-      <div className="flex flex-col items-center gap-3 sm:flex-row sm:gap-5">
-        <p className="flex-1 text-center text-[13px] leading-relaxed text-ink-2 sm:text-right">
-          אנחנו משתמשים בעוגיות (cookies) כדי לשפר את חווית הגלישה ולנתח את תנועת הגולשים באתר.{' '}
+      <div className="mx-auto flex max-w-[1024px] items-center gap-3 px-4 py-2 sm:px-6">
+        <p className="flex-1 text-[13px] leading-snug text-ink-2">
+          אנחנו משתמשים בעוגיות כדי לשפר את האתר ולנתח את תנועת הגולשים.{' '}
           <Link href="/privacy" className="whitespace-nowrap text-link hover:underline underline-offset-2">
             למדיניות הפרטיות
           </Link>
@@ -39,12 +47,13 @@ const CookieBanner: React.FC = () => {
         <button
           type="button"
           onClick={handleAccept}
-          className="w-full shrink-0 rounded-full bg-action px-6 py-2 text-[14px] font-medium text-on-action transition-colors hover:bg-action-hover sm:w-auto"
+          className="min-h-[44px] shrink-0 rounded-full bg-action px-5 text-[14px] font-medium text-on-action transition-colors hover:bg-action-hover"
         >
           אישור
         </button>
       </div>
     </div>
+    </>
   );
 };
 

@@ -18,6 +18,9 @@ const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ defaultFilters }) => {
   
   // UI State only (not data state)
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const activeCount = [defaultFilters.region, defaultFilters.musicType, defaultFilters.eventType, defaultFilters.age, defaultFilters.date].filter(Boolean).length + defaultFilters.tags.length;
+  // Closed on phones, where the open panel pushed the first party a screen down.
+  const [isOpen, setIsOpen] = useState(activeCount > 0);
   const datePickerRef = useRef<HTMLDivElement>(null);
 
   // Close DatePicker on click outside
@@ -98,7 +101,18 @@ const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ defaultFilters }) => {
   const tags = ['אלכוהול חופשי', 'בחוץ', 'אילת', 'תל אביב'];
 
   return (
-    <div className="relative z-10 mb-10 rounded-[22px] bg-tile p-4 sm:p-6">
+    <div className="relative z-10 mb-6 rounded-[22px] bg-tile md:mb-10 md:p-6">
+      <button
+        type="button"
+        onClick={() => setIsOpen((open) => !open)}
+        aria-expanded={isOpen}
+        aria-controls="party-filters"
+        className="flex min-h-[48px] w-full items-center justify-between px-4 text-[15px] font-medium text-ink md:hidden"
+      >
+        <span>סינון לפי אזור, סגנון ותאריך{activeCount > 0 && ` (${activeCount})`}</span>
+        <svg className={`h-4 w-4 text-ink-3 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
+      </button>
+      <div id="party-filters" className={`px-4 pb-4 pt-2 md:block md:p-0 ${isOpen ? '' : 'hidden'}`}>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         
         {/* Region Filter */}
@@ -226,6 +240,7 @@ const AdvancedFilter: React.FC<AdvancedFilterProps> = ({ defaultFilters }) => {
         >
             נקה סינון
         </button>
+      </div>
       </div>
     </div>
   );

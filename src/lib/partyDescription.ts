@@ -18,6 +18,9 @@ export type DescriptionMode =
 /** Id of the main CTA block on `event/[slug]`. */
 export const PURCHASE_ANCHOR_ID = 'main-purchase-button';
 
+/** The buy button itself (the anchor above is the whole price block). The sticky bar watches this one. */
+export const PURCHASE_BUTTON_ID = 'buy-button';
+
 const WA_SPELLING = 'ה?(?:וואצפ|ווצאפ|ווטסאפ|וואטסאפ|וואטאפ)';
 
 // Promoter's own WhatsApp group invite — we don't have (and shouldn't send

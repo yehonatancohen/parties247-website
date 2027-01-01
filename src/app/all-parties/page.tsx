@@ -6,7 +6,6 @@ import PartyGrid from '@/components/PartyGrid';
 import * as api from '@/services/api';
 import { findHotNowCarousel } from '@/lib/carousels';
 import { getUpcomingHolidayLinks } from '@/lib/holidays';
-import HolidayLinks from '@/components/HolidayLinks';
 
 // Parties happening between now and the end of the coming Saturday (Israel weekend).
 function getWeekendParties<T extends { date: string }>(parties: T[]) {
@@ -113,38 +112,11 @@ export default async function AllPartiesPage({
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       <div className="space-y-10">
-        <section className="mx-auto w-full max-w-4xl px-4 pt-6"><HolidayLinks /></section>
-        <section className="container mx-auto max-w-4xl px-4 pt-10 text-center">
-          <h1 className="text-[34px] font-bold leading-tight text-ink sm:text-[48px] mb-4">כל המסיבות בישראל</h1>
-          <p className="text-lg text-ink-2 leading-relaxed max-w-2xl mx-auto">
-            הרשימה המלאה של מסיבות, רייבים ואירועי לילה בישראל – מתעדכנת בזמן אמת. סננו לפי עיר, ז'אנר מוזיקה, תאריך או קהל יעד, ורכשו כרטיסים מוקדמים ישירות מהמוכר הרשמי.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2 justify-center" dir="rtl">
-            {[
-              ...getUpcomingHolidayLinks(2),
-              { label: 'מסיבות בתל אביב', href: '/cities/tel-aviv' },
-              { label: 'מסיבות באילת', href: '/cities/eilat' },
-              { label: 'מסיבות 18 פלוס', href: '/parties/18-plus-parties-tel-aviv' },
-              { label: 'טכנו וטראנס', href: '/genre/rave-parties' },
-              { label: 'סוף שבוע', href: '/day/weekend' },
-            ].map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="rounded-full border border-hairline px-4 py-2 text-[14px] text-ink transition-colors hover:border-white/25 hover:bg-tile"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </div>
-        </section>
-
         <PartyGrid chronological
           parties={data.parties}
           hotPartyIds={Array.from(new Set(data.hotPartyIds || []))}
           searchParams={resolvedSearchParams}
-          title="כל המסיבות"
-          description="מצאו את הבילוי הבא שלכם בג'ונגל העירוני"
+          title="כל המסיבות בישראל"
           syncNavigation
           basePath="/all-parties"
           aiFilterIds={ai_filter ? ai_filter.split(',') : undefined}
@@ -180,6 +152,32 @@ export default async function AllPartiesPage({
             );
           })()}
         />
+
+        {/* Below the list on purpose: above it, the first party sat more than two phone screens down. */}
+        <section className="container mx-auto max-w-4xl px-4 text-center">
+          <h2 className="text-[24px] font-bold text-ink sm:text-[28px]">מסיבות לפי עיר, סגנון וחג</h2>
+          <p className="mx-auto mt-3 max-w-2xl text-[17px] leading-relaxed text-ink-2">
+            הרשימה המלאה של מסיבות, רייבים ואירועי לילה בישראל – מתעדכנת בזמן אמת. סננו לפי עיר, ז'אנר מוזיקה, תאריך או קהל יעד, ורכשו כרטיסים מוקדמים ישירות מהמוכר הרשמי.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2 justify-center" dir="rtl">
+            {[
+              ...getUpcomingHolidayLinks(),
+              { label: 'מסיבות בתל אביב', href: '/cities/tel-aviv' },
+              { label: 'מסיבות באילת', href: '/cities/eilat' },
+              { label: 'מסיבות 18 פלוס', href: '/parties/18-plus-parties-tel-aviv' },
+              { label: 'טכנו וטראנס', href: '/genre/rave-parties' },
+              { label: 'סוף שבוע', href: '/day/weekend' },
+            ].map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="rounded-full border border-hairline px-4 py-2 text-[14px] text-ink transition-colors hover:border-white/25 hover:bg-tile"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </div>
+        </section>
 
         <section className="container mx-auto max-w-4xl px-4 pb-16">
           <div className="rounded-[28px] bg-tile p-6 sm:p-10">

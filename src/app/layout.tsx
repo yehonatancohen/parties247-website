@@ -87,7 +87,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const holidayLink = getNavHoliday();
 
   return (
-    <html lang="he" dir="rtl" className={heebo.variable}>
+    <html lang="he" dir="rtl" className={heebo.variable} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://d15q6k8l9pfut7.cloudfront.net" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://images.go-out.co" crossOrigin="anonymous" />
@@ -123,6 +123,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           {/* Main Layout Structure */}
           <div className="min-h-screen flex flex-col relative z-10">
             <Header holidayLink={holidayLink} />
+            {/* Inside this wrapper so the mobile menu (z-40) still opens above it. */}
+            <CookieBanner />
 
             <main className="flex-grow pb-8">
               {/* Page Transition Wrapper */}
@@ -135,9 +137,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             <Footer />
           </div>
 
-          {/* Global Modals/Overlays */}
-
-          <CookieBanner />
         </Providers>
       </body>
     </html>

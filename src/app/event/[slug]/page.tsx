@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
-import { cleanPartyDescription, PURCHASE_ANCHOR_ID } from "@/lib/partyDescription";
+import { cleanPartyDescription, PURCHASE_ANCHOR_ID, PURCHASE_BUTTON_ID } from "@/lib/partyDescription";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getPartyBySlug, getParties } from "@/services/api";
@@ -301,7 +301,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         </Link>
 
         {/* ═══ Buy stage: flyer + everything needed to decide ═══ */}
-        <div className="mt-6 grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-12 lg:gap-16">
+        {/* minmax(0,…) on mobile too: a long venue name (nowrap) otherwise widens the column past the screen. */}
+        <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-12 lg:gap-16">
           <div className="md:sticky md:top-20 md:self-start">
             <FlyerToPurchaseLink
               ariaLabel={`לכרטיסים ל${party.name}`}
@@ -426,9 +427,11 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
               {!party.soldOut && !salesClosed && (
                 <div className="mt-3 text-center text-[13px] text-ink-3">
-                  הכרטיסים נמכרים באתר GO-OUT הרשמי.
-                  {price.amount !== null && (
-                    <PriceDisclaimerNote text="* המחיר המוצג הוא מחיר התחלתי ועשוי להשתנות — המחיר הסופי נקבע ב-Go-Out" />
+                  {/* "Including fees" is only true of a price the Listing Guard read from GoOut. */}
+                  {price.amount !== null && party.priceInfo?.verified ? (
+                    <PriceDisclaimerNote text="המחיר כולל עמלות. הרכישה באתר GO-OUT." />
+                  ) : (
+                    'הכרטיסים נמכרים באתר GO-OUT הרשמי.'
                   )}
                 </div>
               )}
@@ -559,10 +562,11 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
       {!salesClosed && <StickyPurchaseBar
         href={referralUrl}
-        triggerId="main-purchase-button"
+        triggerId={PURCHASE_BUTTON_ID}
         partyId={party.id}
         slug={party.slug}
         partyName={party.name}
+        price={price.amount ?? undefined}
         priceLabel={party.soldOut ? 'הכרטיסים אזלו' : priceLabel(party) ?? 'לרכישת כרטיסים'}
         soldOut={party.soldOut}
         couponCode={couponCode}

@@ -16,13 +16,13 @@ export default function PriceDisclaimerNote({ text }: { text: string }) {
     <button
       type="button"
       onClick={() => setExpanded((v) => !v)}
-      className="block w-full text-xs text-ink-3 mt-2 underline decoration-dotted underline-offset-2 hover:text-ink-2 transition-colors"
+      className="block w-full text-[13px] text-ink-3 underline decoration-dotted underline-offset-2 hover:text-ink-2 transition-colors"
       aria-expanded={expanded}
     >
       {text}
       {expanded && (
         <span className="block mt-1 text-ink-2 normal-case">
-          המחיר הסופי, כולל עמלות, מוצג בעמוד התשלום ב-Go-Out לפני האישור הסופי — אתם לא מחויבים בכלום עד שם.
+          זה הכרטיס הזול ביותר שנמכר עכשיו. כשהוא נגמר, המחיר יכול לעלות. את הסכום הסופי רואים ב-GO-OUT לפני התשלום.
         </span>
       )}
     </button>
