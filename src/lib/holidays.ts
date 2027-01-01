@@ -37,7 +37,15 @@ export interface HolidayDef {
   themed?: { match: RegExp; coreLeadDays: number; coreTrailDays: number };
   /** The night crosses into the next civil year, so people search for it under both years. */
   spansNewYear?: boolean;
+  /**
+   * Days before the window its link enters the site header (default
+   * `DEFAULT_NAV_LEAD_DAYS`). Longer for a holiday with a full list of parties
+   * months ahead: the header link is on every page, and Google needs weeks.
+   */
+  navLeadDays?: number;
 }
+
+const DEFAULT_NAV_LEAD_DAYS = 14;
 
 export const HOLIDAYS: Record<string, HolidayDef> = {
   sukkot: {
@@ -86,6 +94,8 @@ export const HOLIDAYS: Record<string, HolidayDef> = {
     leadDays: 4,
     trailDays: 4,
     themed: { match: /פורים|purim/i, coreLeadDays: 2, coreTrailDays: 1 },
+    // From the day Sylvester ends (the header shows only the nearest holiday).
+    navLeadDays: 80,
   },
   'yom-haatzmaut': {
     slug: 'yom-haatzmaut',
@@ -223,6 +233,13 @@ export function isHolidayApproaching(def: HolidayDef, daysBefore: number, now: D
   const todayYmd = getIsraelDateString(now);
   const threshold = shiftYmd(window.start, -daysBefore);
   return todayYmd >= threshold && todayYmd <= window.end;
+}
+
+/** The nearest holiday's header link, once it is within its nav lead time. */
+export function getNavHoliday(now: Date = new Date()): { href: string; label: string } | undefined {
+  const next = getUpcomingHolidays(now)[0];
+  if (!next || !isHolidayApproaching(next.def, next.def.navLeadDays ?? DEFAULT_NAV_LEAD_DAYS, now)) return undefined;
+  return { href: `/${next.def.slug}`, label: `${next.def.hebrewName} ${getHolidaySearchYear(next.def, next.window)}` };
 }
 
 /** Date (`YYYY-MM-DD`) of a hebcal event in the same Hebrew year as the window, e.g. 'Shushan Purim'. */

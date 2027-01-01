@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOLIDAYS, applyHolidayCuration, filterPartiesInHolidayWindow, getHebcalDateInWindow, getHolidayWindow, getUpcomingHolidayLinks, isHolidayApproaching } from './holidays';
+import { HOLIDAYS, applyHolidayCuration, filterPartiesInHolidayWindow, getHebcalDateInWindow, getHolidayWindow, getNavHoliday, getUpcomingHolidayLinks, isHolidayApproaching } from './holidays';
 import { Party } from '@/data/types';
 
 // These run under whatever TZ the test process starts with. package.json's
@@ -63,6 +63,19 @@ describe('getUpcomingHolidayLinks', () => {
   });
   it('keeps the season year on New Year day itself', () => {
     expect(getUpcomingHolidayLinks(1, new Date('2027-01-01T10:00:00Z'))[0].label).toBe('מסיבות סילבסטר 2027');
+  });
+});
+
+describe('getNavHoliday', () => {
+  const on = (day: string) => getNavHoliday(new Date(`${day}T10:00:00Z`));
+  it('keeps Sylvester in the header through New Year Day, then hands over to Purim', () => {
+    expect(on('2026-12-25')).toEqual({ href: '/sylvester', label: 'סילבסטר 2027' });
+    expect(on('2027-01-01')).toEqual({ href: '/sylvester', label: 'סילבסטר 2027' });
+    expect(on('2027-01-02')).toEqual({ href: '/purim', label: 'פורים 2027' });
+    expect(on('2027-03-27')).toEqual({ href: '/purim', label: 'פורים 2027' });
+  });
+  it('uses the short default lead for the other holidays', () => {
+    expect(on('2027-03-29')).toBeUndefined();
   });
 });
 

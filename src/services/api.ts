@@ -1,3 +1,4 @@
+import { isTeenAge } from '@/lib/age';
 import { Party, Carousel, AnalyticsSummary, AnalyticsSummaryParty, DetailedAnalyticsResponse, RecentActivityResponse, RecentActivityFilters, VisitorAnalyticsResponse, AuditLogResponse } from '../data/types';
 import { SeoPageConfig } from '../lib/seoparties';
 import { isBuildPhase, withFetchBudget } from '@/lib/buildBudget';
@@ -185,7 +186,7 @@ const getPartiesRaw = async (filters?: SeoPageConfig["apiFilters"], includeHidde
 
       // Age (Check mapped field OR tags)
       if (filters.age) {
-        const ageFieldMatch = party.age === filters.age;
+        const ageFieldMatch = party.age === filters.age || (filters.age === 'נוער' && isTeenAge(party.age));
         const tagMatch = party.tags?.some(t => t.includes(filters.age!));
         if (!ageFieldMatch && !tagMatch) matches = false;
       }

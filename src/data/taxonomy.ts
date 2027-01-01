@@ -1,3 +1,4 @@
+import { isTeenAge } from '@/lib/age';
 import { Party } from './types';
 
 export type TaxonomyType = 'city' | 'genre' | 'audience' | 'time' | 'combo' | 'articles' | 'club';
@@ -1834,7 +1835,7 @@ export const findClubForParty = (party: Pick<Party, 'name' | 'location'>): Taxon
 const filterByAudience = (parties: Party[], slug: string) => {
   switch (slug) {
     case 'מסיבות-נוער':
-      return parties.filter((party) => party.age === 'נוער' || party.tags.includes('נוער'));
+      return parties.filter((party) => isTeenAge(party.age) || party.tags.includes('נוער'));
     case 'מסיבות-סטודנטים':
       return parties.filter((party) => party.tags.includes('סטודנטים'));
     case 'מסיבות-חיילים':

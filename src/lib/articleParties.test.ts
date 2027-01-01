@@ -42,6 +42,18 @@ describe('article party topics', () => {
 });
 
 describe('pickArticleParties', () => {
+  it('leads the Purim guide with the best-ranked party, whichever night it is on', () => {
+    const picked = pickArticleParties(
+      [
+        party('early', { name: 'Purim warmup', date: '2027-03-18T22:30:00', rankScore: 5 }),
+        party('best', { name: 'Purim festival', date: '2027-03-25T23:00:00', rankScore: 40 }),
+        party('weekly', { name: 'Thursday line', date: '2027-03-25T23:00:00', rankScore: 90 }),
+      ],
+      ARTICLE_PARTY_TOPICS['מתי-פורים-2027-ואיפה-חוגגים'],
+    );
+    expect(picked.map((p) => p.id)).toEqual(['best', 'early']);
+  });
+
   const techno = ARTICLE_PARTY_TOPICS['מדריך-מועדוני-טכנו-בתל-אביב'];
 
   it('drops sold-out parties, keeps night order and caps the count', () => {

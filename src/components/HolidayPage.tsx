@@ -52,6 +52,10 @@ interface HolidayPageProps {
   showDates?: boolean;
   /** Optional full-bleed hero background image (e.g. `/purim-hero.png`). */
   heroImage?: string;
+  /** Topic pages under a holiday (`/purim/teens`): own URL, parent crumb, and "מסיבות ___" label. */
+  path?: string;
+  parent?: { href: string; label: string };
+  topicLabel?: string;
 }
 
 /**
@@ -75,9 +79,12 @@ export default function HolidayPage({
   summary,
   showDates = false,
   heroImage,
+  path = `/${def.slug}`,
+  parent = { href: '/all-parties', label: 'כל המסיבות' },
+  topicLabel = def.hebrewName,
 }: HolidayPageProps) {
   const yearLabel = getHolidayYearLabel(def, window);
-  const pageUrl = `${BASE_URL}/${def.slug}`;
+  const pageUrl = `${BASE_URL}${path}`;
   const heroFlyers = parties.filter((p) => !p.soldOut && p.imageUrl).slice(0, 5);
 
   const collectionJsonLd = {
@@ -111,7 +118,7 @@ export default function HolidayPage({
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'בית', item: { '@type': 'Thing', '@id': BASE_URL, name: 'בית' } },
-      { '@type': 'ListItem', position: 2, name: 'כל המסיבות', item: { '@type': 'Thing', '@id': `${BASE_URL}/all-parties`, name: 'כל המסיבות' } },
+      { '@type': 'ListItem', position: 2, name: parent.label, item: { '@type': 'Thing', '@id': `${BASE_URL}${parent.href}`, name: parent.label } },
       { '@type': 'ListItem', position: 3, name: heroTitle },
     ],
   };
@@ -137,7 +144,7 @@ export default function HolidayPage({
             <nav aria-label="פירורי לחם" className="mb-6 flex items-center justify-center gap-2 text-[13px] text-ink-3" dir="rtl">
               <Link href="/" className="transition-colors hover:text-ink-2">בית</Link>
               <span aria-hidden>/</span>
-              <Link href="/all-parties" className="transition-colors hover:text-ink-2">כל המסיבות</Link>
+              <Link href={parent.href} className="transition-colors hover:text-ink-2">{parent.label}</Link>
               <span aria-hidden>/</span>
               <span className="text-ink-2">{heroTitle}</span>
             </nav>
@@ -158,7 +165,7 @@ export default function HolidayPage({
               )}
               {parties.length > 0 && (
                 <a href="#parties" className="px-2 text-[15px] text-ink-3 transition-colors hover:text-ink-2">
-                  <span className="tabular-nums">{parties.length}</span> מסיבות ב{def.hebrewName} {yearLabel}
+                  <span className="tabular-nums">{parties.length}</span> מסיבות {topicLabel === def.hebrewName ? `ב${topicLabel}` : topicLabel} {yearLabel}
                 </a>
               )}
             </div>
@@ -177,7 +184,7 @@ export default function HolidayPage({
         {/* PARTIES GRID */}
         <section id="parties" className="scroll-mt-16">
           <h2 className="mx-auto max-w-[1200px] px-4 pt-6 text-center text-[28px] font-bold sm:px-6 sm:text-[40px]">
-            לוח מסיבות {def.hebrewName}
+            לוח מסיבות {topicLabel}
           </h2>
           {summary && parties.length > 0 && (
             <p className="mx-auto mt-4 max-w-[680px] px-4 text-center text-[17px] leading-[1.65] text-ink-2 sm:px-6">
@@ -189,7 +196,7 @@ export default function HolidayPage({
             <PartyGrid parties={parties} showFilters={false} showSearch={false} title="" keepOrder />
           ) : (
             <div className="mx-4 mt-8 max-w-[680px] rounded-[28px] bg-tile px-6 py-14 text-center md:mx-auto">
-              <h3 className="text-[24px] font-bold">טרם פורסמו מסיבות {def.hebrewName} {yearLabel}</h3>
+              <h3 className="text-[24px] font-bold">טרם פורסמו מסיבות {topicLabel} {yearLabel}</h3>
               <p className="mt-2 text-[17px] text-ink-2">נעדכן כשייפתחו כרטיסים.</p>
               <div className="mx-auto mt-6 max-w-md text-right">
                 <WhatsappNudge source="c" message="רוצים להיות הראשונים לדעת כשייפתחו כרטיסים? הצטרפו לקבוצת הוואטסאפ שלנו." />
@@ -271,7 +278,7 @@ export default function HolidayPage({
           ))}
 
         <div className="px-4 sm:px-6">
-          <FaqBlock items={faqs} headline={`שאלות נפוצות – מסיבות ${def.hebrewName}`} />
+          <FaqBlock items={faqs} headline={`שאלות נפוצות – מסיבות ${topicLabel}`} />
         </div>
 
         {parties.length > 0 && (

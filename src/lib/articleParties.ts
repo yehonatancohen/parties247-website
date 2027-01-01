@@ -1,5 +1,6 @@
 import type { Party } from '@/data/types';
-import { isUnavailable, sortRankedWithinNight } from '@/components/home/homeData';
+import { byRank, isUnavailable, sortRankedWithinNight } from '@/components/home/homeData';
+import { HOLIDAYS, getHolidayWindow, isPartyInHoliday } from '@/lib/holidays';
 
 /**
  * Guide articles that have a matching set of parties to buy. Without this block
@@ -13,6 +14,8 @@ export interface ArticlePartyTopic {
   moreHref: string;
   moreLabel: string;
   match: (party: Party) => boolean;
+  /** Best-ranked first instead of nearest night: for a topic spread over many nights, all of them ahead. */
+  byRank?: boolean;
 }
 
 const tagHas = (party: Party, ...needles: string[]) =>
@@ -72,6 +75,13 @@ export const ARTICLE_PARTY_TOPICS: Record<string, ArticlePartyTopic> = {
     moreLabel: 'לכל מסיבות הסילבסטר',
     match: (p) => isSylvesterDate(p.date) || tagHas(p, 'סילבסטר', 'sylvester', 'silvester'),
   },
+  'מתי-פורים-2027-ואיפה-חוגגים': {
+    heading: 'מסיבות פורים שכבר במכירה',
+    moreHref: '/purim',
+    moreLabel: 'לכל מסיבות פורים 2027',
+    match: (p) => isPartyInHoliday(p, HOLIDAYS.purim, getHolidayWindow(HOLIDAYS.purim)),
+    byRank: true,
+  },
 };
 
 /**
@@ -80,5 +90,6 @@ export const ARTICLE_PARTY_TOPICS: Record<string, ArticlePartyTopic> = {
  * `parties` is the upcoming feed (getParties), so past events are already gone.
  */
 export function pickArticleParties(parties: Party[], topic: ArticlePartyTopic, limit = 4): Party[] {
-  return sortRankedWithinNight(parties.filter((p) => topic.match(p) && !isUnavailable(p))).slice(0, limit);
+  const matching = parties.filter((p) => topic.match(p) && !isUnavailable(p));
+  return (topic.byRank ? [...matching].sort(byRank) : sortRankedWithinNight(matching)).slice(0, limit);
 }

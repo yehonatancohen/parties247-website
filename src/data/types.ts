@@ -39,7 +39,7 @@ export interface Party {
   areas?: string[];
   musicType: 'מיינסטרים' | 'טכנו' | 'טראנס' | 'אחר';
   eventType: 'מסיבת בית' | 'מסיבת מועדון' | 'מסיבת טבע' | 'פסטיבל' | 'אחר';
-  age: 'נוער' | '18+' | '21+' | 'כל הגילאים';
+  age: 'נוער' | '15+' | '16+' | '17+' | '18+' | '21+' | 'כל הגילאים';
   tags: string[];
   referralCode?: string;
   /** Backend ranking, 0-100 (best upcoming party = 100): our commission x buy likelihood. Orders parties within a night. */

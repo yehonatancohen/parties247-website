@@ -7,6 +7,7 @@ import { SPECIFIC_PARTIES_PAGES } from '@/lib/seoparties';
 import { CITIES_WITH_INVENTORY } from '@/lib/internalLinks';
 import { withFetchBudget } from '@/lib/buildBudget';
 import { buildEventSitemaps, type EventSitemaps, type SitemapEntry, type SitemapEvent } from '@/lib/sitemap';
+import { PURIM_TOPICS } from '@/lib/purimTopics';
 import { ARTISTS } from '@/data/artists';
 import { PARTY_SERIES } from '@/data/series';
 
@@ -26,7 +27,8 @@ const staticPages: SitemapEntry[] = [
   { url: `${BASE_URL}/hanukkah`, changeFrequency: 'weekly', priority: 0.7 },
   { url: `${BASE_URL}/sylvester`, changeFrequency: 'daily', priority: 0.85 },
   { url: `${BASE_URL}/goout-coupon`, changeFrequency: 'daily', priority: 0.8 },
-  { url: `${BASE_URL}/purim`, changeFrequency: 'weekly', priority: 0.6 },
+  { url: `${BASE_URL}/purim`, changeFrequency: 'daily', priority: 0.85 },
+  ...PURIM_TOPICS.map(({ slug }) => ({ url: `${BASE_URL}/purim/${slug}`, changeFrequency: 'daily' as const, priority: 0.7 })),
   { url: `${BASE_URL}/yom-haatzmaut`, changeFrequency: 'weekly', priority: 0.6 },
   { url: `${BASE_URL}/tel-aviv-weekend-2026`, changeFrequency: 'weekly', priority: 0.7 },
   { url: `${BASE_URL}/friday-parties-guide`, changeFrequency: 'weekly', priority: 0.6 },

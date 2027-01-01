@@ -136,7 +136,7 @@ export default async function PartyDiscoveryPage() {
     { title: 'מסיבות סטודנטים', href: '/audience/student-parties', blurb: 'ליינים אקדמיים, הנחות ושאטלים מקמפוסים.' },
     { title: 'מסיבות חיילים', href: '/audience/soldier-parties', blurb: 'הטבות חיילים, שעות מאוחרות ושמירת ציוד.' },
     { title: 'מסיבות 24+', href: '/audience/24plus-parties', blurb: 'וייב בוגר, שירות מוקפד וקוקטיילים.' },
-    { title: 'מסיבות נוער', href: '/audience/teenage-parties', blurb: 'אירועים מפוקחים עם פירוט אבטחה וגיל כניסה.' },
+    { title: 'מסיבות נוער', href: '/audience/teenage-parties', blurb: 'אירועים שהכניסה אליהם מותרת גם מתחת לגיל 18, עם גיל כניסה ומחיר.' },
   ];
 
   const clubs = [

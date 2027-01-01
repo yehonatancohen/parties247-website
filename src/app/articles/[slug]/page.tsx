@@ -123,7 +123,7 @@ export default async function ArticlePage({
     '@type': 'Article',
     'headline': article.title,
     'description': article.summary,
-    'image': article.imageUrl,
+    'image': new URL(article.imageUrl, BASE_URL).href,
     'datePublished': article.datePublished,
     'dateModified': article.dateModified,
     'author': {

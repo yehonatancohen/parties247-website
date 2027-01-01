@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { cache } from 'react';
 import { Metadata } from 'next';
 import Link from 'next/link';
 import PartyGrid from '@/components/PartyGrid';
@@ -11,56 +11,81 @@ import * as api from '@/services/api';
 import { BASE_URL, COUPON_CODE, isCouponEligible } from '@/data/constants';
 import { isUnavailable, sortRankedWithinNight } from '@/components/home/homeData';
 import {
-  HOLIDAYS,
   applyHolidayCuration,
   filterPartiesInHolidayWindow,
-  getHolidayWindow,
   getHolidayYearLabel,
+  getUpcomingHolidays,
 } from '@/lib/holidays';
 
 export const revalidate = 300;
 
-const SYLVESTER_DEF = HOLIDAYS.sylvester;
+// The page follows the nearest holiday that already has this many parties, so
+// the day after Sylvester it is about Purim without an edit.
+const MIN_HOLIDAY_PARTIES = 3;
 
-async function getCouponPageData() {
-  const [allParties, sylvesterCuration] = await Promise.all([
-    api.getParties(),
-    api.getHolidayCuration(SYLVESTER_DEF.slug),
-  ]);
+const HOLIDAY_GUIDES: Record<string, { slug: string; label: string }> = {
+  sylvester: { slug: 'מדריך-מסיבות-סילבסטר-תל-אביב', label: 'מדריך השוואה: איפה לחגוג את הסילבסטר' },
+  purim: { slug: 'מתי-פורים-2027-ואיפה-חוגגים', label: 'מדריך: באיזה ערב ואיפה חוגגים את פורים' },
+};
+
+// Shared by generateMetadata and the page.
+const getCouponPageData = cache(async () => {
+  const allParties = await api.getParties();
 
   const couponParties = sortRankedWithinNight(
     allParties.filter((p) => !isUnavailable(p) && isCouponEligible(p.referralCode)),
   );
 
-  const sylvesterParties = applyHolidayCuration(
-    filterPartiesInHolidayWindow(allParties, SYLVESTER_DEF),
-    allParties,
-    sylvesterCuration,
+  const next = getUpcomingHolidays().find(
+    ({ def }) => filterPartiesInHolidayWindow(allParties, def).length >= MIN_HOLIDAY_PARTIES,
   );
+  if (!next) return { couponParties, holiday: null };
 
-  return { couponParties, sylvesterParties };
-}
+  const parties = applyHolidayCuration(
+    filterPartiesInHolidayWindow(allParties, next.def),
+    allParties,
+    await api.getHolidayCuration(next.def.slug),
+  );
+  return {
+    couponParties,
+    holiday: {
+      slug: next.def.slug,
+      name: next.def.hebrewName,
+      /** "סילבסטר 2026/2027" */
+      label: `${next.def.hebrewName} ${getHolidayYearLabel(next.def, next.window)}`,
+      year: next.window.year,
+      parties,
+      couponCount: parties.filter((p) => !isUnavailable(p) && isCouponEligible(p.referralCode)).length,
+      guide: HOLIDAY_GUIDES[next.def.slug],
+    },
+  };
+});
 
 export async function generateMetadata(): Promise<Metadata> {
-  const sylvWindow = getHolidayWindow(SYLVESTER_DEF);
-  const sylvYears = getHolidayYearLabel(SYLVESTER_DEF, sylvWindow);
+  const { holiday } = await getCouponPageData();
+  // A holiday discount is only promised once the code works in one of its parties.
+  const title = !holiday
+    ? 'קוד קופון GoOut והנחות למסיבות'
+    : holiday.couponCount > 0
+      ? `קוד קופון GoOut והנחות למסיבות ול${holiday.label}`
+      : `קוד קופון GoOut למסיבות ומחירי סבבים ל${holiday.label}`;
 
   return {
-    title: `קוד קופון GoOut והנחות למסיבות ולסילבסטר ${sylvYears}`,
-    description: `קוד קופון פעיל ל-GoOut (${COUPON_CODE}) להעתקה בלחיצה אחת, רשימת כל המסיבות שבהן הקופון תקף, ומחירי סבבים מוקדמים למסיבות סילבסטר ${sylvYears}.`,
+    title,
+    description: `קוד קופון פעיל ל-GoOut (${COUPON_CODE}) להעתקה בלחיצה אחת, רשימת כל המסיבות שבהן הקופון תקף${holiday ? `, ומחירי סבבים מוקדמים למסיבות ${holiday.label}` : ''}.`,
     keywords: [
       'קוד קופון goout',
       'קוד קופון go out',
       'קוד הנחה גו אאוט',
       'קופון גו אאוט',
       'קוד הנחה למסיבות',
-      `קוד הנחה סילבסטר ${sylvWindow.year}`,
+      ...(holiday ? [`קוד הנחה ${holiday.name} ${holiday.year}`] : []),
       'הנחה לכרטיסים מסיבות',
     ],
     alternates: { canonical: '/goout-coupon' },
     openGraph: {
       title: `קוד קופון GoOut והנחות למסיבות | Parties 24/7`,
-      description: `העתיקו קוד הנחה פעיל ל-GoOut ובדקו אילו מסיבות וסבבי סילבסטר ${sylvYears} משתתפים עכשיו.`,
+      description: `העתיקו קוד הנחה פעיל ל-GoOut ובדקו אילו מסיבות משתתפות עכשיו.`,
       url: `${BASE_URL}/goout-coupon`,
       type: 'website',
     },
@@ -68,13 +93,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function GoOutCouponPage() {
-  const sylvWindow = getHolidayWindow(SYLVESTER_DEF);
-  const sylvYears = getHolidayYearLabel(SYLVESTER_DEF, sylvWindow);
-  const { couponParties, sylvesterParties } = await getCouponPageData();
-
-  const sylvesterCouponCount = sylvesterParties.filter(
-    (p) => !isUnavailable(p) && isCouponEligible(p.referralCode),
-  ).length;
+  const { couponParties, holiday } = await getCouponPageData();
 
   const faqs = [
     {
@@ -85,13 +104,15 @@ export default async function GoOutCouponPage() {
       question: 'למה קוד קופון ב-GoOut עובד בחלק מהמסיבות ולא בכולן?',
       answer: 'במערכת GoOut כל מפיק מגדיר בנפרד אם לפתוח קודי קופון לאירוע שלו. בעמוד הזה מרוכזות אוטומטית רק המסיבות הפעילות שבהן הקוד שלנו מוגדר ותקף.',
     },
-    {
-      question: `האם יש קוד הנחה למסיבות סילבסטר ${sylvYears}?`,
-      answer:
-        sylvesterCouponCount > 0
-          ? `כן — נכון לעכשיו הקוד ${COUPON_CODE} פעיל ב-${sylvesterCouponCount} ממסיבות הסילבסטר (מסומנות בתגית "קוד הנחה" בטבלה למטה). בשאר הפקות הסילבסטר החיסכון המשמעותי ביותר הוא קנייה בסבב המוקדם הפעיל לפני עליית המחיר.`
-          : `כאשר נפתחת הטבת קופון לאירועי סילבסטר היא מופיעה מיד ברשימה וליד האירוע בטבלה. בהפקות שבהן אין קוד קופון, קנייה בסבב המוקדם חוסכת לרוב עשרות שקלים לעומת הסבבים האחרונים.`,
-    },
+    ...(holiday
+      ? [{
+          question: `האם יש קוד הנחה למסיבות ${holiday.label}?`,
+          answer:
+            holiday.couponCount > 0
+              ? `כן. נכון לעכשיו הקוד ${COUPON_CODE} פעיל ב-${holiday.couponCount} ממסיבות ה${holiday.name} (מסומנות בתגית "קוד הנחה" בטבלה למטה). בשאר המסיבות החיסכון המשמעותי ביותר הוא קנייה בסבב המוקדם הפעיל, לפני עליית המחיר.`
+              : `עדיין לא. ברגע שהקוד ${COUPON_CODE} ייפתח למסיבת ${holiday.name}, היא תסומן בתגית "קוד הנחה" בטבלה למטה. בינתיים הדרך לחסוך היא לקנות בסבב המוקדם, לפני שהמחיר עולה.`,
+        }]
+      : []),
     {
       question: 'איך חוסכים במחיר הכרטיס כשאין קוד קופון לאירוע?',
       answer: 'מחירי הכרטיסים ב-GoOut מחולקים לסבבים (מוקדמות, סבב 1, סבב 2 ומחיר דלת). ברגע שמכסת הכרטיסים בסבב מסתיימת, המחיר קופץ אוטומטית לסבב הבא — לכן הזמנה מוקדמת זולה יותר מחיפוש קופון ברגע האחרון.',
@@ -165,7 +186,7 @@ export default async function GoOutCouponPage() {
               קוד קופון ל-GoOut והנחות למסיבות
             </h1>
             <p className="mx-auto mt-4 max-w-[640px] text-balance text-[17px] leading-[1.55] text-ink-2 sm:text-[20px]">
-              בלי אתרי קופונים מזויפים ובלי קודים שפג תוקפם: העתיקו את קוד ההנחה הפעיל של Parties 24/7 למסיבות המשתתפות, או תפסו סבב מוקדם לסילבסטר {sylvYears}.
+              בלי אתרי קופונים מזויפים ובלי קודים שפג תוקפם: העתיקו את קוד ההנחה הפעיל של Parties 24/7 למסיבות המשתתפות, או תפסו סבב מוקדם{holiday ? ` ל${holiday.label}` : ''}.
             </p>
 
             <div className="mx-auto mt-8 max-w-[420px] rounded-[26px] border border-hairline bg-tile-raised p-2">
@@ -182,12 +203,12 @@ export default async function GoOutCouponPage() {
               >
                 מסיבות עם קוד הנחה ({couponParties.length})
               </a>
-              {sylvesterParties.length > 0 && (
+              {holiday && (
                 <a
-                  href="#sylvester-rounds"
+                  href="#holiday-rounds"
                   className="rounded-full border border-hairline bg-tile/60 px-5 py-3 text-[16px] font-medium text-ink transition-colors hover:bg-tile"
                 >
-                  סבבי סילבסטר {sylvYears}
+                  סבבי {holiday.label}
                 </a>
               )}
             </div>
@@ -222,38 +243,41 @@ export default async function GoOutCouponPage() {
           )}
         </section>
 
-        {/* SECTION 2: SYLVESTER EARLY ROUNDS + COUPON TABLE */}
-        {sylvesterParties.length > 0 && (
+        {/* SECTION 2: NEAREST HOLIDAY'S EARLY ROUNDS + COUPON TABLE */}
+        {holiday && (
           <section
-            id="sylvester-rounds"
+            id="holiday-rounds"
             className="mx-auto mt-16 max-w-[1040px] scroll-mt-16 px-4 sm:mt-24 sm:px-6"
           >
             <div className="mb-6 text-center">
               <h2 className="text-[26px] font-bold leading-tight sm:text-[36px]">
-                מסיבות סילבסטר {sylvYears} – קופונים וסבבים מוקדמים ב-GoOut
+                מסיבות {holiday.label} – {holiday.couponCount > 0 ? 'קופונים וסבבים מוקדמים' : 'מחירי הסבבים'} ב-GoOut
               </h2>
               <p className="mx-auto mt-3 max-w-[700px] text-[16px] leading-relaxed text-ink-2">
-                בסילבסטר כל מעבר סבב ב-GoOut מייקר את הכרטיס בעשרות שקלים. אירועים שבהם הקוד{' '}
+                ב{holiday.name} כל מעבר סבב ב-GoOut מייקר את הכרטיס. אירועים שבהם הקוד{' '}
                 <span className="font-semibold text-ink" dir="ltr">{COUPON_CODE}</span> פעיל מסומנים בתגית{' '}
                 <strong className="text-ink">קוד הנחה</strong>, ובשאר האירועים מוצג מחיר הסבב הזול ביותר שפתוח כרגע.
               </p>
             </div>
 
             <PartyComparisonTable
-              parties={sylvesterParties}
-              caption={`מחירי סבבים וקופונים למסיבות סילבסטר ${sylvYears}`}
+              parties={holiday.parties}
+              caption={`מחירי סבבים וקופונים למסיבות ${holiday.label}`}
+              showDate={holiday.slug !== 'sylvester'}
             />
 
             <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[15px]">
-              <Link href="/sylvester" className="font-medium text-link underline-offset-4 hover:underline">
-                לעמוד מסיבות סילבסטר {sylvYears} המלא
+              <Link href={`/${holiday.slug}`} className="font-medium text-link underline-offset-4 hover:underline">
+                לעמוד מסיבות {holiday.label} המלא
               </Link>
-              <Link
-                href="/articles/מדריך-מסיבות-סילבסטר-תל-אביב"
-                className="font-medium text-link underline-offset-4 hover:underline"
-              >
-                מדריך השוואה: איפה לחגוג את הסילבסטר
-              </Link>
+              {holiday.guide && (
+                <Link
+                  href={`/articles/${holiday.guide.slug}`}
+                  className="font-medium text-link underline-offset-4 hover:underline"
+                >
+                  {holiday.guide.label}
+                </Link>
+              )}
             </div>
           </section>
         )}

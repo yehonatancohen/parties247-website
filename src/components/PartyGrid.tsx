@@ -1,3 +1,4 @@
+import { isTeenAge } from '@/lib/age';
 import React from 'react';
 import Link from "next/link";
 import { Party, FilterState } from '@/data/types'; // Adjust path
@@ -99,7 +100,7 @@ export default function PartyGrid({
       if (filters.region && party.region !== filters.region) return false;
       if (filters.musicType && party.musicType !== filters.musicType) return false;
       if (filters.eventType && party.eventType !== filters.eventType) return false;
-      if (filters.age && party.age !== filters.age) return false;
+      if (filters.age && party.age !== filters.age && !(filters.age === 'נוער' && isTeenAge(party.age))) return false;
       if (filters.tags.length > 0 && !filters.tags.every((tag) => party.tags.includes(tag))) return false;
 
       if (filters.date) {

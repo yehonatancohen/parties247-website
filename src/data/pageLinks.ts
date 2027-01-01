@@ -21,7 +21,7 @@ export const pageLinkOptions: PageLinkOption[] = [
     label: 'מסיבות נוער',
     path: '/audience/teenage-parties',
     tag: 'נוער',
-    description: 'מסיבות מותאמות לגילאי נוער עם פיקוח בטיחותי.',
+    description: 'מסיבות שהכניסה אליהן מותרת גם מתחת לגיל 18.',
   },
   {
     label: 'מסיבות 24+',

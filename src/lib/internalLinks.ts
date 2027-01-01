@@ -12,6 +12,7 @@
 // We only ever link to a page that actually renders inventory — linking to an
 // empty listing page is a net-negative quality signal.
 
+import { isTeenAge } from '@/lib/age';
 import { getUpcomingHolidayLinks } from "@/lib/holidays";
 
 export type CrossLink = { label: string; href: string };
@@ -125,7 +126,7 @@ export const AUDIENCE_HE_LABEL: Record<string, string> = {
 export function resolveAudienceSlug(opts: { age?: string; tags?: string[] }): string | null {
   const age = opts.age ?? "";
   const tags = opts.tags ?? [];
-  if (age === "נוער" || tags.some((t) => t.includes("נוער"))) return "teenage-parties";
+  if (isTeenAge(age) || tags.some((t) => t.includes("נוער"))) return "teenage-parties";
   if (tags.some((t) => t.toLowerCase().includes("student") || t.includes("סטוד"))) return "student-parties";
   if (tags.some((t) => t.toLowerCase().includes("soldier") || t.includes("חייל"))) return "soldier-parties";
   if (age === "21+" || tags.some((t) => t.includes("24") || t.includes("25"))) return "24plus-parties";

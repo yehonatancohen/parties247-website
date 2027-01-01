@@ -1,35 +1,25 @@
-import React, { cache } from 'react';
+import React from 'react';
 import { Metadata } from 'next';
 import HolidayPage, { HolidayFaq, HolidaySection } from '@/components/HolidayPage';
-import * as api from '@/services/api';
 import { Party } from '@/data/types';
 import { BASE_URL } from '@/data/constants';
 import { venueOf } from '@/components/home/homeData';
 import { OLDER_CROWD, hasFreeAlcohol, isOpen, isPriced, listCheapest, priceOf } from '@/lib/holidayFacts';
-import { formatDayShort, formatLongDate, nightOf } from '@/lib/nights';
+import { formatLongDate } from '@/lib/nights';
+import { HolidayWindow, getHebcalDateInWindow, getHolidayWindow } from '@/lib/holidays';
 import {
-  HOLIDAYS,
-  HolidayWindow,
-  applyHolidayCuration,
-  filterPartiesInHolidayWindow,
-  getHebcalDateInWindow,
-  getHolidayWindow,
-} from '@/lib/holidays';
+  PURIM as DEF,
+  asOf,
+  busiestNights,
+  dayShort,
+  getPurimParties as getData,
+  isForTeens,
+  isInJerusalem,
+  isInTelAviv,
+  isOutdoor,
+} from '@/lib/purim';
 
 export const revalidate = 60;
-
-const DEF = HOLIDAYS.purim;
-
-// Not `areas`: the backend's "tel aviv" area also covers Herzliya, Rishon and the Dead Sea cliffs.
-const isInTelAviv = (p: Party) =>
-  p.tags.some((t) => t.includes('תל אביב')) || /תל אביב|tel aviv|\btlv\b/i.test(p.location.name);
-const isInJerusalem = (p: Party) => /ירושלים|jerusalem/i.test(p.location.name);
-// `eventType: 'פסטיבל'` only means the title says "festival" (club nights do too), so go by the place.
-const OUTDOOR = /open[ -]?air|\bpark\b|\bfields?\b|פארק|מדבר|יער|חוף|מצוקי/i;
-const isOutdoor = (p: Party) => p.eventType === 'מסיבת טבע' || OUTDOOR.test(`${p.name} ${p.location.name}`);
-
-/** "חמישי 25.3" from a `YYYY-MM-DD` day. */
-const dayShort = (ymd: string) => formatDayShort(`${ymd}T00:00:00`);
 
 function buildSections(parties: Party[], year: number): HolidaySection[] {
   const open = parties.filter(isOpen);
@@ -44,23 +34,30 @@ function buildSections(parties: Party[], year: number): HolidaySection[] {
       heading: 'מסיבות פורים עם אלכוהול חופשי',
       text: 'במסיבות האלה האלכוהול כלול במחיר הכרטיס. מה בדיוק כלול ועד איזו שעה, תמצאו בעמוד של כל אירוע.',
       parties: open.filter(hasFreeAlcohol),
-      more: { href: '/parties/free-alcohol-parties-tel-aviv', label: 'לכל מסיבות האלכוהול החופשי' },
+      more: { href: '/purim/free-alcohol', label: 'השוואת מסיבות פורים עם אלכוהול חופשי' },
     },
     {
       heading: 'פסטיבלי פורים ומסיבות באוויר הפתוח',
       text: 'מסיבות טבע, פארקים ומתחמים פתוחים, בעיר ומחוץ לה. בתקופת פורים הלילות עדיין קרירים, אז כדאי לחשוב על שכבה חמה מתחת לתחפושת.',
       parties: open.filter(isOutdoor),
+      more: { href: '/purim/festivals', label: 'לכל פסטיבלי פורים' },
     },
     {
       heading: `מסיבות פורים בירושלים ${year}`,
       text: 'בירושלים חוגגים את שושן פורים, יום אחרי שאר הארץ, ולכן אפשר להמשיך לשם גם כשהחג בתל אביב כבר נגמר.',
       parties: open.filter(isInJerusalem),
-      more: { href: '/cities/jerusalem', label: 'לכל המסיבות בירושלים' },
+      more: { href: '/purim/jerusalem', label: 'שושן פורים בירושלים: תאריכים וכרטיסים' },
     },
     {
       heading: 'מסיבות פורים בצפון, בדרום ובשאר הארץ',
       text: 'לא חייבים להגיע לתל אביב כדי לחגוג. אלה מסיבות פורים בשאר הארץ.',
       parties: open.filter((p) => !isInTelAviv(p) && !isInJerusalem(p) && p.region !== 'לא ידוע'),
+    },
+    {
+      heading: 'מסיבות פורים לנוער: כניסה מתחת לגיל 18',
+      text: 'רוב מסיבות פורים הן מגיל 18. אלה המסיבות שהמפיק פתח גם לגיל צעיר יותר.',
+      parties: open.filter(isForTeens),
+      more: { href: '/purim/teens', label: 'מסיבות פורים לנוער: גיל כניסה ותאריכים' },
     },
     {
       heading: 'מסיבות פורים לקהל בוגר: 21+ ומעלה',
@@ -69,18 +66,6 @@ function buildSections(parties: Party[], year: number): HolidaySection[] {
       more: { href: '/audience/24plus-parties', label: 'לכל מסיבות 24+' },
     },
   ];
-}
-
-/** Nights by number of open parties, busiest first. */
-function busiestNights(parties: Party[]): { night: string; count: number }[] {
-  const counts = new Map<string, number>();
-  for (const p of parties.filter(isOpen)) {
-    const night = nightOf(p.date);
-    if (night) counts.set(night, (counts.get(night) ?? 0) + 1);
-  }
-  return [...counts]
-    .map(([night, count]) => ({ night, count }))
-    .sort((a, b) => b.count - a.count || a.night.localeCompare(b.night));
 }
 
 /** Cheapest party of each venue, so one weekly line doesn't fill the whole price list. */
@@ -103,7 +88,7 @@ function buildSummary(parties: Party[], year: number): string {
   const prices = open.filter(isPriced).map(priceOf);
   const [top] = busiestNights(open);
   return [
-    `${open.length} מסיבות פורים ${year} מופיעות כרגע באתר${tlv > 1 ? `, ${tlv} מהן בתל אביב` : ''}${free > 1 ? ` ו-${free} עם אלכוהול חופשי` : ''}.`,
+    `${asOf()} יש באתר ${open.length} מסיבות פורים ${year}${tlv > 1 ? `, ${tlv} מהן בתל אביב` : ''}${free > 1 ? ` ו-${free} עם אלכוהול חופשי` : ''}.`,
     prices.length >= 3 ? `מחירי הכרטיסים מתחילים ב-${Math.min(...prices)} ₪.` : '',
     top && top.count >= 3 ? `הערב העמוס ביותר הוא ${dayShort(top.night)}, עם ${top.count} מסיבות.` : '',
   ].filter(Boolean).join(' ');
@@ -119,6 +104,7 @@ function buildFaqs(window: HolidayWindow, parties: Party[]): HolidayFaq[] {
   const cheapestTlv = listCheapest(cheapestPerVenue(open.filter(isInTelAviv)), 4);
   const nights = busiestNights(open).filter((n) => n.count >= 3).slice(0, 3);
   const jerusalem = open.filter(isInJerusalem).length;
+  const teens = open.filter(isForTeens);
 
   return [
     ...(erev && purim && shushan
@@ -157,7 +143,7 @@ function buildFaqs(window: HolidayWindow, parties: Party[]): HolidayFaq[] {
     },
     {
       question: 'יש מסיבות פורים לנוער?',
-      answer: 'רוב מסיבות פורים באתר הן מגיל 18 ומעלה. גיל הכניסה מופיע בכל אירוע, ואירועים לנוער מרוכזים בעמוד מסיבות הנוער שלנו.',
+      answer: `רוב מסיבות פורים באתר הן מגיל 18 ומעלה, וגיל הכניסה מופיע בכל אירוע.${teens.length ? ` לגיל צעיר יותר פתוחות כרגע: ${teens.slice(0, 4).map((p) => `${p.name.trim()} (${p.age})`).join(', ')}.` : ' מסיבות לגיל צעיר יותר יופיעו כאן כשייפתחו למכירה.'}`,
     },
     {
       question: 'איפה קונים כרטיסים למסיבות פורים?',
@@ -169,19 +155,6 @@ function buildFaqs(window: HolidayWindow, parties: Party[]): HolidayFaq[] {
     },
   ];
 }
-
-// Shared by generateMetadata and the page, so the live count in the title costs no extra fetch.
-const getData = cache(async () => {
-  try {
-    const [allParties, curation] = await Promise.all([api.getParties(), api.getHolidayCuration(DEF.slug)]);
-    return applyHolidayCuration(filterPartiesInHolidayWindow(allParties, DEF), allParties, curation);
-  } catch (error) {
-    console.error('Failed to fetch Purim data:', error);
-    // Rethrow: during ISR regeneration an error keeps the last good page cached
-    // instead of replacing it with an empty one (build time is handled in api.ts).
-    throw error;
-  }
-});
 
 export async function generateMetadata(): Promise<Metadata> {
   const { year } = getHolidayWindow(DEF);
