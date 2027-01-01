@@ -42,9 +42,9 @@ describe('findClubForParty', () => {
     expect(findClubForParty(party('OMIKI: CROSSOVER • READING 3 TLV', 'רידינג 3 נמל תל אביב'))).toBeUndefined();
   });
 
-  it('sends each Haoman 17 to its own city page', () => {
+  it('sends only Haoman 17 Tel Aviv to the Tel Aviv club page', () => {
     expect(findClubForParty(party('MOR AVRAHAMI | ONE LOVE', 'Haoman 17 Tel Aviv - האומן 17 תל אביב, Abarbanel Street, Tel Aviv-Yafo, Israel'))?.path).toBe('/club/haoman-17-tel-aviv');
-    expect(findClubForParty(party('TECHNO NIGHT', 'Haoman 17, ירושלים, ישראל'))?.path).toBe('/club/haoman-17');
+    expect(findClubForParty(party('TECHNO NIGHT', 'Haoman 17, ירושלים, ישראל'))).toBeUndefined();
   });
 
   it('returns nothing for a venue without a club page', () => {
@@ -53,13 +53,13 @@ describe('findClubForParty', () => {
 });
 
 describe('filterPartiesByTaxonomy for clubs', () => {
-  it('splits Haoman 17 parties between the two cities', () => {
+  it('lists only Tel Aviv parties on the Haoman 17 Tel Aviv page', () => {
     const tlv = fullParty('PURIM MAINSTREAM', 'האומן 17 תל אביב, אברבנאל, תל אביב-יפו, ישראל');
     const jerusalem = fullParty('TECHNO NIGHT', 'האומן 17, ירושלים, ישראל');
     const elsewhere = { ...fullParty('OPEN AIR', 'הארבעה 28, תל אביב-יפו'), description: 'מהיוצרים של האומן 17' };
     const all = [tlv, jerusalem, elsewhere];
     expect(filterPartiesByTaxonomy(all, findTaxonomyConfig('/club/haoman-17-tel-aviv')!)).toEqual([tlv]);
-    expect(filterPartiesByTaxonomy(all, findTaxonomyConfig('/club/haoman-17')!)).toEqual([jerusalem]);
+    expect(findTaxonomyConfig('/club/haoman-17')).toBeUndefined();
   });
 
   it('matches club events when the club name is in party.name and location only has the street address', () => {

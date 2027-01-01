@@ -88,6 +88,12 @@ const nextConfig = {
         destination: '/club/moon-child',
         permanent: true,
       },
+      // The Jerusalem page had no parties; every Haoman 17 listing is the Tel Aviv club.
+      {
+        source: '/club/haoman-17',
+        destination: '/club/haoman-17-tel-aviv',
+        permanent: true,
+      },
       // The admin dashboard moved to its own app/subdomain so it stops
       // polluting this site's analytics (GTM/GA/Clarity).
       {
